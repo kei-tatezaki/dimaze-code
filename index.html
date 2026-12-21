@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIMAZE コードガイド</title>
+<meta name="description" content="敵の魔法を食べて撃ち返す3Dアクションローグライト『DIMAZE』の自作スクリプトを、ゲームの画面の流れに沿ってたどれる地図。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#EEE6D6;--card:#F7F1E4;--ink:#2A1B45;--sub:#4A3F60;--red:#B8321F;--vio:#6B3FC4;--lilac:#E3D9F3}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:'Noto Sans JP',sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+a{color:var(--ink)}
+header{position:fixed;inset:0 0 auto 0;z-index:10;background:rgba(238,230,214,.94);border-bottom:1.5px solid var(--ink);padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;backdrop-filter:blur(4px)}
+header h1{margin:0;font-family:'Noto Serif JP',serif;font-weight:800;font-size:20px;letter-spacing:.04em}
+header h1 small{display:block;font-family:'Noto Sans JP',sans-serif;font-weight:500;font-size:11px;letter-spacing:.1em;color:var(--sub)}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.tb{min-height:40px;padding:0 12px;border:1.5px solid var(--ink);background:var(--card);font-size:13px;font-weight:700;cursor:pointer}
+.tb.red{border-color:var(--red);color:var(--red)}
+.tb.on{background:var(--red);color:var(--card)}
+.tb.link{display:inline-flex;align-items:center;text-decoration:none;background:var(--ink);color:var(--card)}
+#view{position:fixed;inset:var(--hh,64px) 0 0 0;overflow:auto;-webkit-overflow-scrolling:touch;cursor:grab;
+  background-color:var(--paper);background-image:linear-gradient(rgba(70,90,150,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(70,90,150,.10) 1px,transparent 1px);background-size:16px 16px;background-attachment:local}
+#view.drag{cursor:grabbing}
+#sizer{position:relative}
+#map{position:absolute;left:0;top:0;transform-origin:0 0}
+#links{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.node{position:absolute;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;text-align:left;cursor:pointer;border:1.6px solid var(--ink);background:var(--card);box-shadow:3px 3px 0 var(--ink);animation:grow .32s ease-out}
+.node.open{background:var(--ink);color:var(--card)}
+.node.star{border:2.6px solid var(--red);box-shadow:3px 3px 0 var(--red)}
+.node .k{display:block;font-size:11px;opacity:.8}
+.node .t{display:block;font-family:'Noto Serif JP',serif;font-size:18px;font-weight:800}
+.mark{flex:none;width:28px;height:28px;border-radius:50%;border:1.6px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.node.star:not(.open) .mark{color:var(--red)}
+.card{position:absolute;background:var(--card);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);animation:grow .32s ease-out}
+.card.star{border:2.4px solid var(--red)}
+.card .hd{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1.5px dashed var(--ink);font-size:12px;font-weight:700;color:var(--sub)}
+.row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;height:34px;padding:0 10px 0 12px;border:0;background:transparent;font-size:13px;font-weight:700;text-align:left;cursor:pointer}
+.row .l{display:flex;align-items:center;gap:6px;min-width:0}
+.row .r{display:flex;align-items:center;gap:8px;font-weight:400;white-space:nowrap}
+.row .r b{font-weight:700}
+.row.tool{border-top:1.5px dotted var(--ink)}
+.row.on{background:var(--lilac)}
+body.glow .row.tool:not(.on){background:var(--red);color:var(--card)}
+.fcard{position:absolute;background:var(--card);border:2px solid var(--vio);box-shadow:3px 3px 0 var(--ink);animation:grow .32s ease-out}
+.fcard.tool{border-color:var(--red)}
+.fcard .hd{display:flex;justify-content:space-between;align-items:center;height:44px;padding:0 12px;border-bottom:1.5px dashed var(--ink);font-size:13px;font-weight:700}
+.fcard .hd span:last-child{font-weight:400;color:var(--sub)}
+.box{overflow-y:auto;overscroll-behavior:contain}
+.f{border-bottom:1px solid #DCD2BE}
+.f>button{width:100%;display:flex;flex-direction:column;gap:2px;min-height:64px;padding:8px 12px;border:0;background:transparent;text-align:left;cursor:pointer}
+.f .n{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700}
+.f .n span:first-child{word-break:break-all}
+.f .n span:last-child{flex:none;font-weight:400;color:var(--sub)}
+.f .d{font-size:12px;line-height:1.55;color:#3A2F52}
+.f .more{display:none;padding:0 12px 12px;font-size:13px;line-height:1.75}
+.f.open{background:#FBF7EE}
+.f.open .more{display:block}
+.f.open .d{display:none}
+.f.open>button{min-height:0}
+.f .more a{display:inline-flex;align-items:center;gap:6px;margin-top:8px;min-height:40px;padding:0 12px;border:1.5px solid var(--ink);background:var(--ink);color:var(--card);text-decoration:none;font-size:12px;font-weight:700}
+.hint{position:absolute;left:40px;font-size:13px;line-height:1.7;color:var(--sub);max-width:340px}
+.hint b{color:var(--ink)}
+@keyframes grow{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.node,.card,.fcard{animation:none}}
+@media (max-width:600px){header{padding:8px 10px;gap:6px}header h1{font-size:16px}header h1 small{display:none}.tools{margin-left:0;flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px}.tb{flex:none;min-height:36px;padding:0 10px;font-size:12px}}
+</style>
+</head>
+<body>
+<header id="hd">
+  <h1>DIMAZE コードガイド<small>敵の魔法を食べて撃ち返す3Dアクションローグライト ／ 自作スクリプト 1,324本</small></h1>
+  <div class="tools">
+    <button class="tb red" id="glow" aria-pressed="false">道具だけを光らせる</button>
+    <button class="tb" id="all">全部ひらく</button>
+    <button class="tb" id="reset">最初に戻す</button>
+    <button class="tb" id="zoomout" aria-label="小さく">−</button>
+    <button class="tb" id="zoomin" aria-label="大きく">＋</button>
+    <a class="tb link" href="https://github.com/kei-tatezaki/dimaze-source">GitHub</a>
+  </div>
+</header>
+<main id="view" aria-label="コードの地図">
+  <div id="sizer"><div id="map"><svg id="links" aria-hidden="true"></svg><div id="nodes"></div></div></div>
+</main>
+<script src="files.js"></script>
+<script>
+(function(){
+'use strict';
+var FILES = window.DIMAZE_FILES || {};
+var GH = 'https://github.com/kei-tatezaki/dimaze-source/blob/main/';
+var T = {id:'title',label:'タイトル画面',kind:'はじまり',code:[['タイトル画面',16],['セーブと続きから',26],['場面の切り替えと流れ',27]],tools:24,kids:[
+  {id:'hub',label:'拠点',kind:'場面',code:[['拠点',8]],tools:6,kids:[
+    {id:'shop',label:'店と持ち物',kind:'拠点にある物',code:[['持ち物',40],['アイテムの決まり',18]],tools:11}]},
+  {id:'dungeon',label:'ダンジョン',kind:'場面',star:true,code:[['部屋をつないで層を作る',19],['層ごとの変化',18],['層の演出',26],['地図',5],['目標（神のお題）',9],['体験版とゲームオーバー',11]],tools:1,kids:[
+    {id:'room',label:'部屋の中',kind:'場所',star:true,code:[['鍵と扉（層の進み方）',29],['仕掛けと罠',31],['部屋を飾る・物を置く',32]],tools:30,kids:[
+      {id:'enemy',label:'敵',kind:'部屋にいる物',code:[['敵の配り方',20],['敵の判断と動き',33],['敵の攻撃と守り',21],['敵ごとの作り',31],['敵の体力・出現・見た目',38]],tools:13,kids:[
+        {id:'boss',label:'ボス',kind:'最後の部屋',code:[['ボス',7]],tools:6}]},
+      {id:'items',label:'宝箱とアイテム',kind:'部屋にある物',code:[['拾う・落とす・作る',46],['使うアイテム',15]]}]},
+    {id:'hero',label:'主人公',kind:'操作する人',code:[['動きと操作',25],['カメラ',16],['見た目と体の動き',25]],tools:3,kids:[
+      {id:'eater',label:'スペルイーター',kind:'左手の口',star:true,code:[['スペルイーター（魔法を食べる口）',104],['魔法を撃つ・育てる',37],['魔法の見た目と当たり方',25],['魔法陣と予兆',10],['魔法の杭',10]],tools:27},
+      {id:'sword',label:'武器で戦う',kind:'右手',code:[['武器',25],['近接攻撃とコンボ',28],['ダメージと体力',25],['属性と状態異常',49],['手応えの演出',52],['戦闘の土台',15]],tools:18}]},
+    {id:'hud',label:'画面の表示と音',kind:'遊んでいる間',code:[['戦闘中の画面表示',43],['UIの土台',29],['効果音',32],['環境音と音楽',4],['音の混ぜ方と流れ方',4]],tools:19}]},
+  {id:'tutorial',label:'チュートリアル',kind:'ボタン',code:[['操作の案内',24]],tools:1},
+  {id:'settings',label:'設定',kind:'ボタン',code:[['メニューと設定',44],['言葉（日本語・英語・ポルトガル語）',10]],tools:3}
+]};
+// counts from data
+(function fix(n){ if(n.code) n.code.forEach(function(r){ if(FILES[r[0]]) r[1]=FILES[r[0]].length; }); if(n.tools && FILES['tools:'+n.id]) n.tools=FILES['tools:'+n.id].length; (n.kids||[]).forEach(fix); })(T);
+
+var X0=40, COL=280, BW=230, BH=64, CW=260, FW=360, GAP=18, ROW=34, TOP=150, FROWS=7;
+var open={title:true}, sys={}, openFile={}, glow=false, scale=1;
+var ALL={}; (function w(n){ALL[n.id]=true;(n.kids||[]).forEach(w);})(T);
+var view=document.getElementById('view'), sizer=document.getElementById('sizer'), map=document.getElementById('map'), svg=document.getElementById('links'), nodes=document.getElementById('nodes');
+var lastOpened=null;
+
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function kidsOf(n){
+  if(n.fcard) return [];
+  if(n.card) return n.rows.filter(function(r){return sys[r.k];}).map(function(r){return {fcard:true,id:r.k,title:r.t,tool:r.tool,files:FILES[r.key]||[]};});
+  if(!open[n.id]) return [];
+  var k=[];
+  if(n.code){
+    var rows=n.code.map(function(r){return {t:r[0],n:r[1],key:r[0],k:n.id+'|'+r[0],tool:false};});
+    if(n.tools) rows.push({t:'道具・テスト',n:n.tools,key:'tools:'+n.id,k:n.id+'|tools',tool:true});
+    k.push({card:true,id:n.id+'_c',rows:rows,star:n.star});
+  }
+  (n.kids||[]).forEach(function(c){k.push(c);});
+  return k;
+}
+function hOf(n){ if(n.fcard){ var h=46; var c=Math.min(n.files.length,FROWS); return h+c*64; } return n.card?40+n.rows.length*ROW:BH; }
+function wOf(n){ return n.fcard?FW:(n.card?CW:BW); }
+
+function render(){
+  var html=[], paths=[], maxX=0, maxY=0, focus=null;
+  function place(n,depth,y){
+    var kids=kidsOf(n), cy=y, tops=[];
+    kids.forEach(function(c){ var r=place(c,depth+1,cy); tops.push(r); cy+=r.span+GAP; });
+    var kidSpan=kids.length?cy-GAP-y:0, h=hOf(n), span=Math.max(h,kidSpan);
+    var top=kids.length?y+kidSpan/2-h/2:y, x=X0+depth*COL, mid=top+h/2, w=wOf(n);
+    var pos='left:'+x+'px;top:'+top+'px;width:'+w+'px;';
+    if(n.fcard){
+      var fs=n.files.map(function(f,i){
+        var k=n.id+'#'+i, o=!!openFile[k];
+        return '<div class="f'+(o?' open':'')+'"><button data-f="'+esc(k)+'" aria-expanded="'+o+'"><span class="n"><span>'+esc(f[0])+'.cs</span><span>'+f[1].toLocaleString()+'行</span></span><span class="d">'+esc(f[2])+'</span></button>'+
+          '<div class="more">'+esc(f[4])+'<br><a href="'+GH+encodeURI(f[3])+'" target="_blank" rel="noopener">コードを読む（GitHub）→</a></div></div>';
+      }).join('');
+      html.push('<section class="fcard'+(n.tool?' tool':'')+'" style="'+pos+'"><div class="hd"><span>'+esc(n.title)+'</span><span>'+n.files.length+'本・長い順</span></div><div class="box" style="max-height:'+(FROWS*64+120)+'px">'+fs+'</div></section>');
+      if(lastOpened===n.id) focus={x:x,y:top,w:w,h:h};
+    }else if(n.card){
+      var total=n.rows.reduce(function(a,r){return a+r.n;},0);
+      var rows=n.rows.map(function(r){
+        var on=!!sys[r.k];
+        var icon=r.tool?'<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0 5 5L22 14l-8 8-2.3-2.3a4 4 0 0 0-5-5L2 10l8-8z" fill="none" stroke="currentColor" stroke-width="2"/></svg>':'';
+        return '<button class="row'+(r.tool?' tool':'')+(on?' on':'')+'" data-s="'+esc(r.k)+'" aria-expanded="'+on+'"><span class="l">'+icon+esc(r.t)+'</span><span class="r">'+r.n+'本<b>'+(on?'−':'＋')+'</b></span></button>';
+      }).join('');
+      html.push('<div class="card'+(n.star?' star':'')+'" style="'+pos+'"><div class="hd"><span>この場面のコード</span><span>'+total+'本</span></div>'+rows+'</div>');
+    }else{
+      var o=!!open[n.id];
+      html.push('<button class="node'+(o?' open':'')+(n.star?' star':'')+'" data-n="'+n.id+'" aria-expanded="'+o+'" style="'+pos+'height:'+BH+'px"><span><span class="k">'+esc(n.kind)+'</span><span class="t">'+esc(n.label)+'</span></span><span class="mark">'+(o?'−':'+')+'</span></button>');
+      if(lastOpened===n.id) focus={x:x,y:top,w:w,h:h};
+    }
+    maxX=Math.max(maxX,x+w); maxY=Math.max(maxY,top+(n.fcard?h+120:h));
+    var x1=x+w;
+    tops.forEach(function(r){
+      var m=(x1+r.x)/2;
+      paths.push('<path d="M'+x1+' '+mid+' C'+m+' '+mid+' '+m+' '+r.mid+' '+r.x+' '+r.mid+'" fill="none" stroke="'+(r.red?'#B8321F':(r.kind?'#6B3FC4':'#2A1B45'))+'" stroke-width="'+(r.kind?2:3)+'" stroke-linecap="round"/>');
+    });
+    return {span:span,mid:mid,x:x,red:!!n.star,kind:n.fcard?'f':(n.card?'c':'')};
+  }
+  place(T,0,TOP);
+  html.push('<p class="hint" style="top:'+(Math.max(maxY,TOP+120)+30)+'px"><b>使い方：</b>＋のボタンを押すと、その先の場面が伸びます。「この場面のコード」の行を押すと、中のスクリプトが一言の説明つきで並びます。指でつかんで地図を動かせます。<br>朱色はまず見てほしい所、工具の印はゲームの外で品質を守る道具とテストです。</p>');
+  nodes.innerHTML=html.join('');
+  var W=Math.max(maxX+80,view.clientWidth/scale), H=maxY+260;
+  svg.setAttribute('width',W); svg.setAttribute('height',H); svg.innerHTML=paths.join('');
+  map.style.width=W+'px'; map.style.height=H+'px'; map.style.transform='scale('+scale+')';
+  sizer.style.width=W*scale+'px'; sizer.style.height=H*scale+'px';
+  if(focus){
+    var fx=focus.x*scale, fy=focus.y*scale, fw=focus.w*scale, fh=Math.min(focus.h*scale,view.clientHeight-40);
+    var L=view.scrollLeft, Tp=view.scrollTop, VW=view.clientWidth, VH=view.clientHeight;
+    var nl=L, nt=Tp;
+    if(fx+fw>L+VW-20) nl=fx+fw-VW+20; if(fx<nl+20) nl=Math.max(0,fx-20);
+    if(fy+fh>Tp+VH-20) nt=fy+fh-VH+20; if(fy<nt+20) nt=Math.max(0,fy-20);
+    if(nl!==L||nt!==Tp) view.scrollTo({left:nl,top:nt,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  }
+  lastOpened=null;
+}
+nodes.addEventListener('click',function(e){
+  if(moved) return;
+  var b=e.target.closest('[data-n],[data-s],[data-f]'); if(!b) return;
+  if(b.dataset.n){ var id=b.dataset.n; if(open[id]) delete open[id]; else { open[id]=true; lastOpened=id; } }
+  else if(b.dataset.s){ var k=b.dataset.s; if(sys[k]) delete sys[k]; else { sys[k]=true; lastOpened=k; } }
+  else if(b.dataset.f){ var f=b.dataset.f; openFile[f]=!openFile[f]; var el=b.parentNode; el.classList.toggle('open',openFile[f]); b.setAttribute('aria-expanded',openFile[f]); return; }
+  render();
+});
+document.getElementById('all').onclick=function(){ open=Object.assign({},ALL); render(); };
+document.getElementById('reset').onclick=function(){ open={title:true}; sys={}; openFile={}; glow=false; syncGlow(); render(); view.scrollTo(0,0); };
+function syncGlow(){ document.body.classList.toggle('glow',glow); var g=document.getElementById('glow'); g.classList.toggle('on',glow); g.setAttribute('aria-pressed',glow); g.textContent=glow?'道具の光を消す':'道具だけを光らせる'; }
+document.getElementById('glow').onclick=function(){ glow=!glow; if(glow) open=Object.assign({},ALL); syncGlow(); render(); };
+function setScale(s){ var cx=(view.scrollLeft+view.clientWidth/2)/scale, cy=(view.scrollTop+view.clientHeight/2)/scale; scale=Math.max(.4,Math.min(1.4,s)); render(); view.scrollTo(cx*scale-view.clientWidth/2, cy*scale-view.clientHeight/2); }
+document.getElementById('zoomin').onclick=function(){ setScale(scale+.15); };
+document.getElementById('zoomout').onclick=function(){ setScale(scale-.15); };
+// drag to pan with mouse (touch uses native scrolling)
+var down=false, moved=false, sx=0, sy=0, sl=0, st=0;
+view.addEventListener('pointerdown',function(e){ if(e.pointerType!=='mouse'||e.button!==0) return; if(e.target.closest('.box')) return; down=true; moved=false; sx=e.clientX; sy=e.clientY; sl=view.scrollLeft; st=view.scrollTop; });
+window.addEventListener('pointermove',function(e){ if(!down) return; var dx=e.clientX-sx, dy=e.clientY-sy; if(!moved && Math.abs(dx)+Math.abs(dy)>6){ moved=true; view.classList.add('drag'); } if(moved){ view.scrollLeft=sl-dx; view.scrollTop=st-dy; } });
+window.addEventListener('pointerup',function(){ if(!down) return; down=false; view.classList.remove('drag'); setTimeout(function(){moved=false;},0); });
+function fitHeader(){ document.documentElement.style.setProperty('--hh',document.getElementById('hd').offsetHeight+'px'); }
+window.addEventListener('resize',function(){ fitHeader(); render(); });
+fitHeader();
+if(window.innerWidth<600) scale=.8;
+render();
+})();
+</script>
+</body>
+</html>
