@@ -19,10 +19,13 @@ header h1{margin:0;font-family:'Noto Serif JP',serif;font-weight:800;font-size:2
 header h1 small{display:block;font-family:'Noto Sans JP',sans-serif;font-weight:500;font-size:11px;letter-spacing:.1em;color:var(--sub)}
 .tools{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 .tb{min-height:40px;padding:0 12px;border:1.5px solid var(--ink);background:var(--card);font-size:13px;font-weight:700;cursor:pointer}
+.zoom{position:fixed;right:14px;bottom:14px;z-index:11;display:flex;align-items:center;gap:4px;padding:4px;background:var(--card);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.zoom .tb{min-width:44px;min-height:44px;font-size:18px}
+#zv{min-width:44px;text-align:center;font-size:12px;font-weight:700}
 .tb.red{border-color:var(--red);color:var(--red)}
 .tb.on{background:var(--red);color:var(--card)}
 .tb.link{display:inline-flex;align-items:center;text-decoration:none;background:var(--ink);color:var(--card)}
-#view{position:fixed;inset:var(--hh,64px) 0 0 0;overflow:auto;-webkit-overflow-scrolling:touch;cursor:grab;
+#view{touch-action:pan-x pan-y;position:fixed;inset:var(--hh,64px) 0 0 0;overflow:auto;-webkit-overflow-scrolling:touch;cursor:grab;
   background-color:var(--paper);background-image:linear-gradient(rgba(70,90,150,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(70,90,150,.10) 1px,transparent 1px);background-size:16px 16px;background-attachment:local}
 #view.drag{cursor:grabbing}
 #sizer{position:relative}
@@ -84,14 +87,13 @@ body.glow .row.tool:not(.on){background:var(--red);color:var(--card)}
     <button class="tb red" id="glow" aria-pressed="false">道具だけを光らせる</button>
     <button class="tb" id="all">全部ひらく</button>
     <button class="tb" id="reset">最初に戻す</button>
-    <button class="tb" id="zoomout" aria-label="小さく">−</button>
-    <button class="tb" id="zoomin" aria-label="大きく">＋</button>
     <a class="tb link" href="https://github.com/kei-tatezaki/dimaze-source">GitHub</a>
   </div>
 </header>
 <main id="view" aria-label="コードの地図">
   <div id="sizer"><div id="map"><svg id="links" aria-hidden="true"></svg><div id="nodes"></div></div></div>
 </main>
+<div class="zoom" role="group" aria-label="拡大・縮小"><button class="tb" id="zoomout" aria-label="小さく">−</button><span id="zv" aria-live="polite">100%</span><button class="tb" id="zoomin" aria-label="大きく">＋</button></div>
 <div id="lb" role="dialog" aria-modal="true" aria-label="画像"><img alt=""><p></p><button id="lbclose">閉じる</button></div>
 <script src="files.js"></script>
 <script>
@@ -143,7 +145,8 @@ function kidsOf(n){
 function hOf(n){ if(n.fcard){ var h=46; var c=Math.min(n.files.length,FROWS); return h+c*64; } return n.card?40+(n.shot?IMGH:0)+n.rows.length*ROW:BH; }
 function wOf(n){ return n.fcard?FW:(n.card?CW:BW); }
 
-var seen={}, now={};
+var seen={}, now={}, MW=0, MH=0;
+function applyScale(){ map.style.transform='scale('+scale+')'; sizer.style.width=MW*scale+'px'; sizer.style.height=MH*scale+'px'; var z=document.getElementById('zv'); if(z) z.textContent=Math.round(scale*100)+'%'; }
 function nw(id){ now[id]=1; return seen[id]?'':' new'; }
 function render(){
   now={};
@@ -190,8 +193,7 @@ function render(){
   nodes.innerHTML=html.join('');
   var W=Math.max(maxX+80,view.clientWidth/scale), H=maxY+260;
   svg.setAttribute('width',W); svg.setAttribute('height',H); svg.innerHTML=paths.join('');
-  map.style.width=W+'px'; map.style.height=H+'px'; map.style.transform='scale('+scale+')';
-  sizer.style.width=W*scale+'px'; sizer.style.height=H*scale+'px';
+  map.style.width=W+'px'; map.style.height=H+'px'; MW=W; MH=H; applyScale();
   if(focus){
     var fx=focus.x*scale, fy=focus.y*scale, fw=focus.w*scale, fh=Math.min(focus.h*scale,view.clientHeight-40);
     var L=view.scrollLeft, Tp=view.scrollTop, VW=view.clientWidth, VH=view.clientHeight;
@@ -219,7 +221,17 @@ document.getElementById('all').onclick=function(){ open=Object.assign({},ALL); r
 document.getElementById('reset').onclick=function(){ open={title:true}; sys={}; openFile={}; glow=false; syncGlow(); render(); view.scrollTo(0,0); };
 function syncGlow(){ document.body.classList.toggle('glow',glow); var g=document.getElementById('glow'); g.classList.toggle('on',glow); g.setAttribute('aria-pressed',glow); g.textContent=glow?'道具の光を消す':'道具だけを光らせる'; }
 document.getElementById('glow').onclick=function(){ glow=!glow; if(glow) open=Object.assign({},ALL); syncGlow(); render(); };
-function setScale(s){ var cx=(view.scrollLeft+view.clientWidth/2)/scale, cy=(view.scrollTop+view.clientHeight/2)/scale; scale=Math.max(.4,Math.min(1.4,s)); render(); view.scrollTo(cx*scale-view.clientWidth/2, cy*scale-view.clientHeight/2); }
+function zoomAt(s,px,py){ /* px,py: point in view coords that stays put */
+  s=Math.max(.35,Math.min(1.6,s)); var mx=(view.scrollLeft+px)/scale, my=(view.scrollTop+py)/scale;
+  scale=s; applyScale(); view.scrollLeft=mx*scale-px; view.scrollTop=my*scale-py; }
+function setScale(s){ zoomAt(s,view.clientWidth/2,view.clientHeight/2); }
+// pinch (two fingers) and ctrl+wheel / trackpad pinch
+var pin=null;
+function dist(t){ var dx=t[0].clientX-t[1].clientX, dy=t[0].clientY-t[1].clientY; return Math.sqrt(dx*dx+dy*dy); }
+view.addEventListener('touchstart',function(e){ if(e.touches.length===2){ var r=view.getBoundingClientRect(); pin={d:dist(e.touches),s:scale,x:(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,y:(e.touches[0].clientY+e.touches[1].clientY)/2-r.top}; } },{passive:true});
+view.addEventListener('touchmove',function(e){ if(pin&&e.touches.length===2){ e.preventDefault(); zoomAt(pin.s*dist(e.touches)/pin.d,pin.x,pin.y); } },{passive:false});
+view.addEventListener('touchend',function(e){ if(e.touches.length<2) pin=null; });
+view.addEventListener('wheel',function(e){ if(!e.ctrlKey) return; e.preventDefault(); var r=view.getBoundingClientRect(); zoomAt(scale*Math.exp(-e.deltaY*0.0025),e.clientX-r.left,e.clientY-r.top); },{passive:false});
 document.getElementById('zoomin').onclick=function(){ setScale(scale+.15); };
 document.getElementById('zoomout').onclick=function(){ setScale(scale-.15); };
 // drag to pan with mouse (touch uses native scrolling)
