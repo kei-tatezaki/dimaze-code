@@ -75,6 +75,10 @@ body.glow .row.tool:not(.on){background:var(--red);color:var(--card)}
 .f.open .d{display:none}
 .f.open>button{min-height:0}
 .f .more a{display:inline-flex;align-items:center;gap:6px;margin-top:8px;min-height:40px;padding:0 12px;border:1.5px solid var(--ink);background:var(--ink);color:var(--card);text-decoration:none;font-size:12px;font-weight:700}
+.why{box-sizing:border-box;padding:8px 12px 0;font-size:12px;line-height:18px;color:var(--ink);background:#F6E7C9;border-bottom:1.5px dashed var(--ink);overflow:hidden}
+.why b{display:block;font-size:11px;color:var(--red);letter-spacing:.08em;margin-bottom:2px}
+.tap{position:absolute;margin:0;padding:8px 12px;font-size:13px;line-height:1.6;font-weight:700;color:var(--ink);background:var(--card);border:1.5px dashed var(--red);box-sizing:border-box;animation:tapin .6s ease-out}
+@keyframes tapin{from{opacity:0;transform:translateX(-8px)}to{opacity:1}}
 .hint{position:absolute;left:40px;font-size:13px;line-height:1.7;color:var(--sub);max-width:340px}
 .hint b{color:var(--ink)}
 .new{animation:grow .32s ease-out}
@@ -138,6 +142,15 @@ var SHOT={
  sword:[['ed_sword','エディタ：剣の攻撃 SimpleSwordAttack の設定（当たる時間・ダメージなど）'],['sword_1','刀で斬る'],['sword_2','振り抜いた後の光の跡']],
  hud:[['ed_hud','エディタ：画面の表示（Main Canvas）の部品と、技の枠 PlayerSkillHotbarHud'],['hud_1','戦いの画面。左下がスペルイーターと技、数字はダメージ']]
 };
+var WHY={
+ title:'体験版が約800人に届いたのに、ウィッシュリストは約3%だった。ボタンがクリアの後にしか無かったので、タイトル・倒れた画面・一時停止にも置いた（2026年9月）。',
+ tutorial:'10人のうち6人が10分より前にやめていた。最初の画面に操作の案内が約13個並んでいたので、1度に1つずつ出す形に作り直した（2026年11月）。',
+ dungeon:'6月に最初の生成を作り、3週間後に「部屋を組み合わせる」作りに書き直した。12月には「部屋を足し算でなく掛け算に」と決め、部屋の形・敵・仕掛けを掛け合わせる方向にした。',
+ eater:'遊んで「誰がやっても同じ答えになる」と感じ、戦いの決まりを「奪う者が勝つ」に決め直した（11月12日）。外すと長く待ち、食べるとすぐ次が出せる。12月、開発者5人に遊んでもらい、口を主役に作り直した。',
+ hud:'部品の見た目を3回いじっても決まらず、「このゲームでやらせたい事は何か、UIで何を伝えたいか」から考え直した。食べる口の丸を、左下のかたまりの中心に置いた（12月16日）。'
+};
+var WHYL=19;
+function whyH(id){ var t=WHY[id]; return t?32+Math.ceil(t.length/WHYL)*18:0; }
 var LABEL={'UIの土台':'画面の部品の土台','スペルイーター（魔法を食べる口）':'魔法を食べる口','言葉（日本語・英語・ポルトガル語）':'言葉（日・英・ポルトガル語）'};
 var IMGH=146;
 var X0=40, COL=280, BW=230, BH=64, CW=260, FW=360, GAP=18, ROW=34, TOP=150, FROWS=7;
@@ -155,12 +168,12 @@ function kidsOf(n){
   if(n.code){
     var rows=n.code.map(function(r){return {t:r[0],n:r[1],key:r[0],k:n.id+'|'+r[0],tool:false};});
     if(n.tools) rows.push({t:'道具・テスト',n:n.tools,key:'tools:'+n.id,k:n.id+'|tools',tool:true});
-    k.push({card:true,id:n.id+'_c',rows:rows,star:n.star,shot:SHOT[n.id]});
+    k.push({card:true,id:n.id+'_c',rows:rows,star:n.star,shot:SHOT[n.id],why:n.id});
   }
   (n.kids||[]).forEach(function(c){k.push(c);});
   return k;
 }
-function hOf(n){ if(n.fcard){ var h=46; var c=Math.min(n.files.length,FROWS); return h+c*64; } return n.card?40+(n.shot?IMGH:0)+n.rows.length*ROW:BH; }
+function hOf(n){ if(n.fcard){ var h=46; var c=Math.min(n.files.length,FROWS); return h+c*64; } return n.card?40+(n.shot?IMGH:0)+whyH(n.why)+n.rows.length*ROW:BH; }
 function wOf(n){ return n.fcard?FW:(n.card?CW:BW); }
 
 var seen={}, now={}, MW=0, MH=0;
@@ -192,11 +205,13 @@ function render(){
       }).join('');
       var img=n.shot?'<button class="shot" data-img="'+n.id.replace(/_c$/,'')+'" aria-label="画像を大きく見る：'+esc(n.shot[0][1])+'"><img src="img/'+n.shot[0][0]+'.jpg" alt="'+esc(n.shot[0][1])+'" width="260" height="146" loading="lazy">'+(n.shot.length>1?'<span class="cnt">写真 '+n.shot.length+'枚</span>':'')+'</button>':'';
       if(lastOpened===n.id) focus={x:x,y:top,w:w,h:h};
-      html.push('<div class="card'+(n.star?' star':'')+nw(n.id)+'" style="'+pos+'">'+img+'<div class="hd"><span>この場面のコード</span><span>'+total+'本</span></div>'+rows+'</div>');
+      var wy=WHY[n.why]?'<div class="why" style="height:'+whyH(n.why)+'px"><b>判断の記録</b>'+esc(WHY[n.why])+'</div>':'';
+      html.push('<div class="card'+(n.star?' star':'')+nw(n.id)+'" style="'+pos+'">'+img+wy+'<div class="hd"><span>この場面のコード</span><span>'+total+'本</span></div>'+rows+'</div>');
     }else{
       var o=!!open[n.id];
       html.push('<button class="node'+(o?' open':'')+(n.star?' star':'')+nw(n.id)+'" data-n="'+n.id+'" aria-expanded="'+o+'" style="'+pos+'height:'+BH+'px"><span><span class="k">'+esc(n.kind)+'</span><span class="t">'+esc(n.label)+'</span></span><span class="mark">'+(o?'−':'+')+'</span></button>');
       if(lastOpened===n.id) focus={x:x,y:top,w:w,h:h};
+      if(n.id==='title'&&Object.keys(open).length===1) html.push('<p class="tap" style="left:'+x+'px;top:'+(top+BH+16)+'px;width:'+w+'px">→ 右の＋を押すと、この先が伸びます。朱色の枠から見るのがおすすめ。</p>');
     }
     maxX=Math.max(maxX,x+w); maxY=Math.max(maxY,top+(n.fcard?h+120:h));
     var x1=x+w;
