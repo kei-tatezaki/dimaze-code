@@ -41,6 +41,9 @@ header h1 small{display:block;font-family:'Noto Sans JP',sans-serif;font-weight:
 .card{position:absolute;background:var(--card);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);}
 .card.star{border:2.4px solid var(--red)}
 .shot{display:block;width:100%;height:146px;padding:0;border:0;border-bottom:1.5px solid var(--ink);background:#111;cursor:zoom-in}
+.shot{position:relative}
+.cnt{position:absolute;right:6px;bottom:6px;padding:2px 8px;background:rgba(42,27,69,.85);color:var(--card);font-size:11px;font-weight:700}
+.lbnav{display:flex;gap:10px}
 .shot img{display:block;width:100%;height:100%;object-fit:cover}
 #lb{position:fixed;inset:0;z-index:20;background:rgba(20,12,34,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 #lb.on{display:flex}
@@ -94,7 +97,7 @@ body.glow .row.tool:not(.on){background:var(--red);color:var(--card)}
   <div id="sizer"><div id="map"><svg id="links" aria-hidden="true"></svg><div id="nodes"></div></div></div>
 </main>
 <div class="zoom" role="group" aria-label="拡大・縮小"><button class="tb" id="zoomout" aria-label="小さく">−</button><span id="zv" aria-live="polite">100%</span><button class="tb" id="zoomin" aria-label="大きく">＋</button></div>
-<div id="lb" role="dialog" aria-modal="true" aria-label="画像"><img alt=""><p></p><button id="lbclose">閉じる</button></div>
+<div id="lb" role="dialog" aria-modal="true" aria-label="画像"><img alt=""><p></p><div class="lbnav"><button id="lbprev" aria-label="前の写真">← 前</button><button id="lbclose">閉じる</button><button id="lbnext" aria-label="次の写真">次 →</button></div></div>
 <script src="files.js"></script>
 <script>
 (function(){
@@ -119,8 +122,20 @@ var T = {id:'title',label:'タイトル画面',kind:'はじまり',code:[['タ�
 // counts from data
 (function fix(n){ if(n.code) n.code.forEach(function(r){ if(FILES[r[0]]) r[1]=FILES[r[0]].length; }); if(n.tools && FILES['tools:'+n.id]) n.tools=FILES['tools:'+n.id].length; (n.kids||[]).forEach(fix); })(T);
 
-var SHOT={title:['title','外から見た塔'],dungeon:['dungeon','ダンジョンの部屋。右上が地図'],room:['room','草の生えた部屋での戦い'],enemy:['enemy','敵「氷のゴロツキ」との戦い'],boss:['boss','ボス「マジャーク」の登場'],hero:['hero','主人公'],eater:['eater','スペルイーターの口が魔法に噛みつく'],sword:['sword','攻撃が当たり、ダメージの数字が出る'],hud:['hud','遊んでいる間の画面。右下が技とスペルイーター']};
-var LABEL={'UIの土台':'画面の部品の土台'};
+var SHOT={
+ title:[['title_1','タイトル画面。プレイ・設定・お知らせ']],
+ settings:[['settings_1','設定画面。感度・言語・操作の切り替えなど']],
+ tutorial:[['tutorial_1','初めてスペルイーターを手に入れたときの案内のカード'],['tutorial_2','初めて魔法陣を見たときの案内のカード']],
+ shop:[['shop_1','持ち物の画面（Tab）。上が袋、下がアイテムの枠、右が武器']],
+ dungeon:[['dungeon_1','層の始め。神が塔を描いていく演出'],['dungeon_2','1層のスタートの部屋。右上が地図、その下が目標'],['dungeon_3','次の層へ進むゲート']],
+ room:[['room_1','鍵を持った敵。頭の上に鍵が浮かぶ']],
+ enemy:[['enemy_1','敵「ゴロツキ」の回転突進。赤い範囲が攻撃の予告']],
+ boss:[['boss_1','ボス「マジャーク」の登場']],
+ hero:[['hero_1','主人公。近くの食べられる物に、操作の案内が出る']],
+ eater:[['eater_1','敵の魔法陣をスペルイーターで食べる'],['eater_2','食べた魔法が技になり、図鑑に載る'],['eater_3','覚えた魔法を撃ち返す'],['eater_4','技が育つときの3択のカード'],['eater_5','魔法図鑑。食べた魔法がここに並ぶ']],
+ hud:[['hud_1','戦いの画面。左下がスペルイーターと技、数字はダメージ']]
+};
+var LABEL={'UIの土台':'画面の部品の土台','スペルイーター（魔法を食べる口）':'魔法を食べる口','言葉（日本語・英語・ポルトガル語）':'言葉（日・英・ポルトガル語）'};
 var IMGH=146;
 var X0=40, COL=280, BW=230, BH=64, CW=260, FW=360, GAP=18, ROW=34, TOP=150, FROWS=7;
 var open={title:true}, sys={}, openFile={}, glow=false, scale=1;
@@ -172,7 +187,7 @@ function render(){
         var icon=r.tool?'<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0 5 5L22 14l-8 8-2.3-2.3a4 4 0 0 0-5-5L2 10l8-8z" fill="none" stroke="currentColor" stroke-width="2"/></svg>':'';
         return '<button class="row'+(r.tool?' tool':'')+(on?' on':'')+'" data-s="'+esc(r.k)+'" aria-expanded="'+on+'"><span class="l">'+icon+esc(r.t)+'</span><span class="r">'+r.n+'本<b>'+(on?'−':'＋')+'</b></span></button>';
       }).join('');
-      var img=n.shot?'<button class="shot" data-img="'+n.shot[0]+'" aria-label="画像を大きく見る：'+esc(n.shot[1])+'"><img src="img/'+n.shot[0]+'.jpg" alt="'+esc(n.shot[1])+'" width="260" height="146" loading="lazy"></button>':'';
+      var img=n.shot?'<button class="shot" data-img="'+n.id.replace(/_c$/,'')+'" aria-label="画像を大きく見る：'+esc(n.shot[0][1])+'"><img src="img/'+n.shot[0][0]+'.jpg" alt="'+esc(n.shot[0][1])+'" width="260" height="146" loading="lazy">'+(n.shot.length>1?'<span class="cnt">写真 '+n.shot.length+'枚</span>':'')+'</button>':'';
       if(lastOpened===n.id) focus={x:x,y:top,w:w,h:h};
       html.push('<div class="card'+(n.star?' star':'')+nw(n.id)+'" style="'+pos+'">'+img+'<div class="hd"><span>この場面のコード</span><span>'+total+'本</span></div>'+rows+'</div>');
     }else{
@@ -207,16 +222,20 @@ function render(){
 nodes.addEventListener('click',function(e){
   if(moved) return;
   var im=e.target.closest('[data-img]');
-  if(im){ var sh=SHOT[im.dataset.img]; var lb=document.getElementById('lb'); lb.querySelector('img').src='img/'+sh[0]+'.jpg'; lb.querySelector('img').alt=sh[1]; lb.querySelector('p').textContent=sh[1]; lb.classList.add('on'); document.getElementById('lbclose').focus(); return; }
+  if(im){ gal=SHOT[im.dataset.img]; gi=0; showLb(); document.getElementById('lb').classList.add('on'); document.getElementById('lbclose').focus(); return; }
   var b=e.target.closest('[data-n],[data-s],[data-f]'); if(!b) return;
   if(b.dataset.n){ var id=b.dataset.n; if(open[id]) delete open[id]; else { open[id]=true; lastOpened=id+'_c'; } }
   else if(b.dataset.s){ var k=b.dataset.s; if(sys[k]) delete sys[k]; else { sys[k]=true; lastOpened=k; } }
   else if(b.dataset.f){ var f=b.dataset.f; openFile[f]=!openFile[f]; var el=b.parentNode; el.classList.toggle('open',openFile[f]); b.setAttribute('aria-expanded',openFile[f]); return; }
   render();
 });
+var gal=null, gi=0;
+function showLb(){ var lb=document.getElementById('lb'), g=gal[gi]; lb.querySelector('img').src='img/'+g[0]+'.jpg'; lb.querySelector('img').alt=g[1]; lb.querySelector('p').textContent=(gal.length>1?(gi+1)+' / '+gal.length+'　':'')+g[1]; document.getElementById('lbprev').style.visibility=document.getElementById('lbnext').style.visibility=gal.length>1?'visible':'hidden'; }
+document.getElementById('lbprev').onclick=function(){ gi=(gi+gal.length-1)%gal.length; showLb(); };
+document.getElementById('lbnext').onclick=function(){ gi=(gi+1)%gal.length; showLb(); };
 function closeLb(){ document.getElementById('lb').classList.remove('on'); }
 document.getElementById('lbclose').onclick=closeLb; document.getElementById('lb').onclick=function(e){ if(e.target.id==='lb') closeLb(); };
-document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeLb(); });
+document.addEventListener('keydown',function(e){ if(!document.getElementById('lb').classList.contains('on')) return; if(e.key==='Escape') closeLb(); if(e.key==='ArrowRight') document.getElementById('lbnext').click(); if(e.key==='ArrowLeft') document.getElementById('lbprev').click(); });
 document.getElementById('all').onclick=function(){ open=Object.assign({},ALL); render(); };
 document.getElementById('reset').onclick=function(){ open={title:true}; sys={}; openFile={}; glow=false; syncGlow(); render(); view.scrollTo(0,0); };
 function syncGlow(){ document.body.classList.toggle('glow',glow); var g=document.getElementById('glow'); g.classList.toggle('on',glow); g.setAttribute('aria-pressed',glow); g.textContent=glow?'道具の光を消す':'道具だけを光らせる'; }
