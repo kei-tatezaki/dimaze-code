@@ -123,7 +123,7 @@ var T = {id:'title',label:'タイトル画面',kind:'はじまり',code:[['タ�
 (function fix(n){ if(n.code) n.code.forEach(function(r){ if(FILES[r[0]]) r[1]=FILES[r[0]].length; }); if(n.tools && FILES['tools:'+n.id]) n.tools=FILES['tools:'+n.id].length; (n.kids||[]).forEach(fix); })(T);
 
 var SHOT={
- title:[['ed_title','エディタ：タイトル画面のシーン。右は画面どうしをつなぐ TitleSceneController の設定'],['ed_tests','Unity のテストの一覧（638件）'],['title_1','タイトル画面。プレイ・設定・お知らせ'],['tools_1','道具・テストはUnityのメニューから使う（図。コードから数えた。実際の画面ではない）']],
+ title:[['title_1','タイトル画面。プレイ・設定・お知らせ'],['ed_title','エディタ：タイトル画面のシーン。右は画面どうしをつなぐ TitleSceneController の設定'],['ed_tests','Unity のテストの一覧（638件）'],['tools_1','道具・テストはUnityのメニューから使う（図。コードから数えた。実際の画面ではない）']],
  settings:[['ed_settings','エディタ：設定画面の部品と、タブを切り替える SettingsMenuPanel'],['settings_1','設定画面。感度・言語・操作の切り替えなど']],
  tutorial:[['ed_tutorial','エディタ：案内の絵と動画の表。案内ごとにキーボード用とパッド用を持つ'],['tutorial_1','初めてスペルイーターを手に入れたときの案内のカード'],['tutorial_2','初めて魔法陣を見たときの案内のカード']],
  shop:[['shop_1','持ち物の画面（Tab）。上が袋、下がアイテムの枠、右が武器']],
