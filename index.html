@@ -82,6 +82,13 @@ body.glow .row.tool:not(.on){background:var(--red);color:var(--card)}
 .tap{position:absolute;margin:0;padding:8px 12px;font-size:13px;line-height:1.6;font-weight:700;color:var(--ink);background:var(--card);border:1.5px dashed var(--red);box-sizing:border-box;animation:tapin .6s ease-out}
 @keyframes tapin{from{opacity:0;transform:translateX(-8px)}to{opacity:1}}
 .tb.steam{background:#1B2838;color:#fff;border-color:#1B2838}
+.stw{position:fixed;left:16px;bottom:16px;z-index:12}
+.stw-in{position:relative;display:none;background:#1B2838;border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:0}
+.stw-in iframe{display:block;width:646px;max-width:calc(100vw - 40px);height:190px;border:0}
+.stw-x{position:absolute;right:0;top:-34px;height:30px;padding:0 12px;border:1.5px solid var(--ink);background:var(--card);font-size:12px;font-weight:700;cursor:pointer}
+.stw-pill{height:40px;padding:0 14px;border:2px solid var(--ink);background:#1B2838;color:#fff;font-weight:700;font-size:13px;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+.stw.open .stw-in{display:block}.stw.open .stw-pill{display:none}
+body.pon .stw{display:none}
 .hint{position:absolute;left:40px;font-size:13px;line-height:1.7;color:var(--sub);max-width:340px}
 .hint b{color:var(--ink)}
 .new{animation:grow .32s ease-out}
@@ -134,6 +141,11 @@ body.pon #panel{display:flex;animation:pin .22s ease-out}
   <div id="sizer"><div id="map"><svg id="links" aria-hidden="true"></svg><div id="nodes"></div></div></div>
 </main>
 <div class="zoom" role="group" aria-label="拡大・縮小"><button class="tb" id="zoomout" aria-label="小さく">−</button><span id="zv" aria-live="polite">100%</span><button class="tb" id="zoomin" aria-label="大きく">＋</button></div>
+<div id="stw" class="stw">
+  <div class="stw-in"><iframe title="DIMAZE の Steam ストア" src="about:blank" data-src="https://store.steampowered.com/widget/4859690/" width="646" height="190" frameborder="0" loading="lazy"></iframe>
+  <button class="stw-x" id="stwx" aria-label="Steam の窓を隠す">隠す</button></div>
+  <button class="stw-pill" id="stwp" aria-expanded="false">Steam ページ ▲</button>
+</div>
 <aside id="panel" tabindex="-1" aria-label="場面の中身"></aside>
 <div id="lb" role="dialog" aria-modal="true" aria-label="画像"><img alt=""><p></p><div class="lbnav"><button id="lbprev" aria-label="前の写真">← 前</button><button id="lbclose">閉じる</button><button id="lbnext" aria-label="次の写真">次 →</button></div></div>
 <script src="files.js"></script>
@@ -213,7 +225,7 @@ function kidsOf(n){
 }
 function hOf(n){ if(n.fcard){ var h=46; var c=Math.min(n.files.length,FROWS); return h+c*64; } if(n.card&&MODE==='1') return (n.shot?PIMG:0)+46; return n.card?40+(n.shot?IMGH:0)+whyH(n.why)+n.rows.length*ROW:BH; }
 function wOf(n){ if(n.fcard) return FW; if(n.card) return CW; return Math.max(150,Math.min(BW,(n.label||'').length*19+78)); }
-var HG=30;
+var HG=30, WRAPH=1300;
 
 var seen={}, now={}, MW=0, MH=0, PX=0, PY=0;
 function pads(){ PX=Math.round(view.clientWidth*.5); PY=Math.round(view.clientHeight*.5); map.style.left=PX+'px'; map.style.top=PY+'px'; }
@@ -226,9 +238,16 @@ function render(){
   var html=[], paths=[], pops=[], maxX=0, maxY=0, focus=null;
   function lay(n,x){
     var w=wOf(n), h=hOf(n), ks=[], bx=[], kids=kidsOf(n);
+    var colX=x+w+HG, firstTop=null;
+    function fit(L,off){ bx.forEach(function(b){ L.boxes.forEach(function(l){ if(l.x0<b.x1+8&&b.x0<l.x1+8) off=Math.max(off,b.y1+GAP-l.y0); }); }); return off; }
+    function ext(L){ var a=Infinity,z=-Infinity; L.boxes.forEach(function(l){ a=Math.min(a,l.y0); z=Math.max(z,l.y1); }); return [a,z]; }
     kids.forEach(function(c){
-      var L=lay(c,x+w+HG), off=ks.length?ks[ks.length-1].off:0;
-      bx.forEach(function(b){ L.boxes.forEach(function(l){ if(l.x0<b.x1+8&&b.x0<l.x1+8) off=Math.max(off,b.y1+GAP-l.y0); }); });
+      var L=lay(c,colX), off=fit(L,ks.length?ks[ks.length-1].off:0), e=ext(L);
+      if(firstTop===null) firstTop=off+e[0];
+      else if(off+e[1]-firstTop>WRAPH){
+        var mx=-Infinity; bx.forEach(function(b){ mx=Math.max(mx,b.x1); });
+        colX=mx+HG*2; L=lay(c,colX); e=ext(L); off=fit(L,firstTop-e[0]);
+      }
       L.boxes.forEach(function(l){ bx.push({x0:l.x0,x1:l.x1,y0:l.y0+off,y1:l.y1+off}); });
       ks.push({L:L,off:off});
     });
@@ -343,6 +362,13 @@ document.getElementById('panel').addEventListener('click',function(e){
   var f=e.target.closest('[data-pf]'); if(f){ var k2=f.dataset.pf; openFile[k2]=!openFile[k2]; f.parentNode.classList.toggle('open',openFile[k2]); f.setAttribute('aria-expanded',openFile[k2]); }
 });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&panelId&&!document.getElementById('lb').classList.contains('on')) closePanel(); });
+(function(){
+  var w=document.getElementById('stw'), f=w.querySelector('iframe');
+  function set(o){ w.classList.toggle('open',o); document.getElementById('stwp').setAttribute('aria-expanded',o); if(o&&f.getAttribute('src')==='about:blank') f.src=f.dataset.src; }
+  document.getElementById('stwx').onclick=function(){ set(false); };
+  document.getElementById('stwp').onclick=function(){ set(true); };
+  set(window.innerWidth>=900);
+})();
 var gal=null, gi=0;
 function showLb(){ var lb=document.getElementById('lb'), g=gal[gi]; lb.querySelector('img').src='img/'+g[0]+'.jpg'; lb.querySelector('img').alt=g[1]; lb.querySelector('p').textContent=(gal.length>1?(gi+1)+' / '+gal.length+'　':'')+g[1]; document.getElementById('lbprev').style.visibility=document.getElementById('lbnext').style.visibility=gal.length>1?'visible':'hidden'; }
 document.getElementById('lbprev').onclick=function(){ gi=(gi+gal.length-1)%gal.length; showLb(); };
@@ -361,7 +387,7 @@ function fitAll(){
   var a=1e9,b=1e9,c=-1e9,d=-1e9;
   Array.prototype.forEach.call(nodes.children,function(el){ if(el.classList.contains('hint')) return; a=Math.min(a,el.offsetLeft); b=Math.min(b,el.offsetTop); c=Math.max(c,el.offsetLeft+el.offsetWidth); d=Math.max(d,el.offsetTop+el.offsetHeight); });
   if(c<a) return;
-  var VW=view.clientWidth, VH=view.clientHeight, m=Math.min(48,VW*.06);
+  var VW=view.clientWidth, VH=view.clientHeight, m=Math.min(48,VW*.06), sw=document.getElementById('stw'); if(sw&&sw.classList.contains('open')) VH=Math.max(240,VH-sw.offsetHeight-40);
   scale=Math.max(.35,Math.min(1,(VW-2*m)/(c-a),(VH-2*m)/(d-b))); applyScale();
   view.scrollLeft=PX+(a+c)/2*scale-VW/2; view.scrollTop=PY+(b+d)/2*scale-VH/2;
 }
