@@ -28,6 +28,8 @@ header h1 small{display:block;font-family:'Noto Sans JP',sans-serif;font-weight:
 #view{touch-action:pan-x pan-y;position:fixed;inset:var(--hh,64px) 0 0 0;overflow:auto;-webkit-overflow-scrolling:touch;cursor:grab;
   background-color:var(--paper);background-image:linear-gradient(rgba(70,90,150,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(70,90,150,.10) 1px,transparent 1px);background-size:16px 16px;background-attachment:local}
 #view.drag{cursor:grabbing}
+#view.drag *{user-select:none!important;-webkit-user-select:none!important}
+#view img,#panel img{-webkit-user-drag:none;user-drag:none}
 #sizer{position:relative}
 #map{position:absolute;left:0;top:0;transform-origin:0 0}
 #links{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
@@ -208,8 +210,9 @@ function kidsOf(n){
 function hOf(n){ if(n.fcard){ var h=46; var c=Math.min(n.files.length,FROWS); return h+c*64; } if(n.card&&MODE==='1') return (n.shot?PIMG:0)+46; return n.card?40+(n.shot?IMGH:0)+whyH(n.why)+n.rows.length*ROW:BH; }
 function wOf(n){ return n.fcard?FW:(n.card?CW:BW); }
 
-var seen={}, now={}, MW=0, MH=0;
-function applyScale(){ map.style.transform='scale('+scale+')'; sizer.style.width=MW*scale+'px'; sizer.style.height=MH*scale+'px'; var z=document.getElementById('zv'); if(z) z.textContent=Math.round(scale*100)+'%'; }
+var seen={}, now={}, MW=0, MH=0, PX=0, PY=0;
+function pads(){ PX=Math.round(view.clientWidth*.5); PY=Math.round(view.clientHeight*.5); map.style.left=PX+'px'; map.style.top=PY+'px'; }
+function applyScale(){ map.style.transform='scale('+scale+')'; sizer.style.width=(MW*scale+2*PX)+'px'; sizer.style.height=(MH*scale+2*PY)+'px'; var z=document.getElementById('zv'); if(z) z.textContent=Math.round(scale*100)+'%'; }
 function nw(id){ now[id]=1; return seen[id]?'':' new'; }
 function render(){
   now={};
@@ -268,7 +271,7 @@ function render(){
   svg.setAttribute('width',W); svg.setAttribute('height',H); svg.innerHTML=paths.join('');
   map.style.width=W+'px'; map.style.height=H+'px'; MW=W; MH=H; applyScale();
   if(focus){
-    var fx=focus.x*scale, fy=focus.y*scale, fw=focus.w*scale, fh=Math.min(focus.h*scale,view.clientHeight-40);
+    var fx=PX+focus.x*scale, fy=PY+focus.y*scale, fw=focus.w*scale, fh=Math.min(focus.h*scale,view.clientHeight-40);
     var L=view.scrollLeft, Tp=view.scrollTop, VW=view.clientWidth, VH=view.clientHeight;
     var nl=L, nt=Tp;
     if(fx+fw>L+VW-20) nl=fx+fw-VW+20; if(fx<nl+20) nl=Math.max(0,fx-20);
@@ -324,12 +327,12 @@ function closeLb(){ document.getElementById('lb').classList.remove('on'); }
 document.getElementById('lbclose').onclick=closeLb; document.getElementById('lb').onclick=function(e){ if(e.target.id==='lb') closeLb(); };
 document.addEventListener('keydown',function(e){ if(!document.getElementById('lb').classList.contains('on')) return; if(e.key==='Escape') closeLb(); if(e.key==='ArrowRight') document.getElementById('lbnext').click(); if(e.key==='ArrowLeft') document.getElementById('lbprev').click(); });
 document.getElementById('all').onclick=function(){ open=Object.assign({},ALL); render(); };
-document.getElementById('reset').onclick=function(){ popId=null; if(panelId){panelId=null;document.body.classList.remove('pon');} open={title:true}; sys={}; openFile={}; glow=false; syncGlow(); render(); view.scrollTo(0,0); };
+document.getElementById('reset').onclick=function(){ popId=null; if(panelId){panelId=null;document.body.classList.remove('pon');} open={title:true}; sys={}; openFile={}; glow=false; syncGlow(); render(); view.scrollTo(PX,PY); };
 function syncGlow(){ document.body.classList.toggle('glow',glow); var g=document.getElementById('glow'); g.classList.toggle('on',glow); g.setAttribute('aria-pressed',glow); g.textContent=glow?'道具の光を消す':'道具だけを光らせる'; }
 document.getElementById('glow').onclick=function(){ glow=!glow; if(glow) open=Object.assign({},ALL); syncGlow(); render(); };
 function zoomAt(s,px,py){ /* px,py: point in view coords that stays put */
-  s=Math.max(.35,Math.min(1.6,s)); var mx=(view.scrollLeft+px)/scale, my=(view.scrollTop+py)/scale;
-  scale=s; applyScale(); view.scrollLeft=mx*scale-px; view.scrollTop=my*scale-py; }
+  s=Math.max(.35,Math.min(1.6,s)); var mx=(view.scrollLeft+px-PX)/scale, my=(view.scrollTop+py-PY)/scale;
+  scale=s; applyScale(); view.scrollLeft=mx*scale-px+PX; view.scrollTop=my*scale-py+PY; }
 function setScale(s){ zoomAt(s,view.clientWidth/2,view.clientHeight/2); }
 // pinch (two fingers) and ctrl+wheel / trackpad pinch
 var pin=null;
@@ -342,16 +345,19 @@ document.getElementById('zoomin').onclick=function(){ setScale(scale+.15); };
 document.getElementById('zoomout').onclick=function(){ setScale(scale-.15); };
 // drag to pan with mouse (touch uses native scrolling)
 var down=false, moved=false, sx=0, sy=0, sl=0, st=0;
+view.addEventListener('dragstart',function(e){ e.preventDefault(); });
 view.addEventListener('pointerdown',function(e){ if(e.pointerType!=='mouse'||e.button!==0) return; if(e.target.closest('.box')) return; down=true; moved=false; sx=e.clientX; sy=e.clientY; sl=view.scrollLeft; st=view.scrollTop; });
-window.addEventListener('pointermove',function(e){ if(!down) return; var dx=e.clientX-sx, dy=e.clientY-sy; if(!moved && Math.abs(dx)+Math.abs(dy)>6){ moved=true; view.classList.add('drag'); } if(moved){ view.scrollLeft=sl-dx; view.scrollTop=st-dy; } });
+window.addEventListener('pointermove',function(e){ if(!down) return; var dx=e.clientX-sx, dy=e.clientY-sy; if(!moved && Math.abs(dx)+Math.abs(dy)>6){ moved=true; view.classList.add('drag'); var sel=window.getSelection&&window.getSelection(); if(sel) sel.removeAllRanges(); } if(moved){ view.scrollLeft=sl-dx; view.scrollTop=st-dy; } });
 window.addEventListener('pointerup',function(){ if(!down) return; down=false; view.classList.remove('drag'); setTimeout(function(){moved=false;},0); });
 function fitHeader(){ document.documentElement.style.setProperty('--hh',document.getElementById('hd').offsetHeight+'px'); }
 var lastW=window.innerWidth, rt=0;
-window.addEventListener('resize',function(){ fitHeader(); if(window.innerWidth===lastW) return; lastW=window.innerWidth; clearTimeout(rt); rt=setTimeout(render,150); });
+window.addEventListener('resize',function(){ fitHeader(); if(window.innerWidth===lastW) return; lastW=window.innerWidth; clearTimeout(rt); rt=setTimeout(function(){ var l=view.scrollLeft-PX, t=view.scrollTop-PY; pads(); render(); view.scrollTo(l+PX,t+PY); },150); });
 fitHeader();
 if(window.innerWidth<600){ scale=.8; X0=16; }
 lastOpened='title';
+pads();
 render();
+view.scrollTo(PX,PY);
 })();
 </script>
 </body>
