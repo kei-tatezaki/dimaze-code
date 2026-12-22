@@ -89,6 +89,8 @@ body.glow .row.tool:not(.on){background:var(--red);color:var(--card)}
 .stw-pill{height:40px;padding:0 14px;border:2px solid var(--ink);background:#1B2838;color:#fff;font-weight:700;font-size:13px;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
 .stw.open .stw-in{display:block}.stw.open .stw-pill{display:none}
 body.pon .stw{display:none}
+.box{scrollbar-width:thin;scrollbar-color:var(--ink) transparent}
+.box::-webkit-scrollbar{width:8px}.box::-webkit-scrollbar-track{background:transparent}.box::-webkit-scrollbar-thumb{background:var(--ink);border:2px solid var(--card)}
 .hint{position:absolute;left:40px;font-size:13px;line-height:1.7;color:var(--sub);max-width:340px}
 .hint b{color:var(--ink)}
 .new{animation:grow .32s ease-out}
@@ -260,7 +262,7 @@ function render(){
     var n=L.n, x=L.x, w=L.w, tops=[];
     L.ks.forEach(function(k){ tops.push(place(k.L,dy+k.off)); });
     var h=L.h, top=L.top+dy, mid=top+h/2;
-    var pos='left:'+x+'px;top:'+top+'px;width:'+w+'px;rotate:'+tilt(n.id,n.fcard?.2:(n.card?.4:.7))+'deg;';
+    var pos='left:'+x+'px;top:'+top+'px;width:'+w+'px;rotate:'+(n.fcard?0:tilt(n.id,n.card?.4:.7))+'deg;';
     if(n.fcard){
       var fs=n.files.map(function(f,i){
         var k=n.id+'#'+i, o=!!openFile[k];
