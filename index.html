@@ -27,7 +27,7 @@ header h1 small{display:block;font-family:'Noto Sans JP',sans-serif;font-weight:
 .tb.link{display:inline-flex;align-items:center;text-decoration:none;background:var(--ink);color:var(--card)}
 #view{touch-action:pan-x pan-y;position:fixed;inset:var(--hh,64px) 0 0 0;overflow:auto;-webkit-overflow-scrolling:touch;cursor:grab;
   background-color:var(--paper);background-image:linear-gradient(rgba(70,90,150,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(70,90,150,.10) 1px,transparent 1px);background-size:16px 16px;background-attachment:local}
-#view.drag{cursor:grabbing}
+#view.drag,#view.press,#view.drag *,#view.press *{cursor:move!important}
 #view.drag *{user-select:none!important;-webkit-user-select:none!important}
 #view img,#panel img{-webkit-user-drag:none;user-drag:none}
 #sizer{position:relative}
@@ -304,7 +304,7 @@ function render(){
   }
   var LT=lay(T,X0), mn=Infinity; LT.boxes.forEach(function(b){ mn=Math.min(mn,b.y0); });
   place(LT,TOP-mn);
-  html.push('<p class="hint" style="top:'+(Math.max(maxY,TOP+120)+30)+'px"><b>使い方：</b>＋のボタンを押すと、その先の場面が伸びます。「この場面のコード」の行を押すと、中のスクリプトが一言の説明つきで並びます。指でつかんで地図を動かせます。<br>朱色はまず見てほしい所、工具の印はゲームの外で品質を守る道具とテストです。</p>');
+  html.push('<p class="hint" style="top:'+(Math.max(maxY,TOP+120)+30)+'px"><b>使い方：</b>＋のボタンを押すと、その先の場面が伸びます。「この場面のコード」の行を押すと、中のスクリプトが一言の説明つきで並びます。マウスはホイールで拡大・縮小、押したまま動かすと地図が動きます（スマホは指で）。<br>朱色はまず見てほしい所、工具の印はゲームの外で品質を守る道具とテストです。</p>');
   nodes.innerHTML=html.join('')+pops.join('');
   var moved=[];
   Array.prototype.forEach.call(nodes.querySelectorAll('[data-k]'),function(el){ var o=old[el.dataset.k]; if(!o) return; var dx=o[0]-el.offsetLeft, dy=o[1]-el.offsetTop; if(dx||dy){ el.style.translate=dx+'px '+dy+'px'; moved.push(el); } });
@@ -398,15 +398,21 @@ function dist(t){ var dx=t[0].clientX-t[1].clientX, dy=t[0].clientY-t[1].clientY
 view.addEventListener('touchstart',function(e){ if(e.touches.length===2){ var r=view.getBoundingClientRect(); pin={d:dist(e.touches),s:scale,x:(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,y:(e.touches[0].clientY+e.touches[1].clientY)/2-r.top}; } },{passive:true});
 view.addEventListener('touchmove',function(e){ if(pin&&e.touches.length===2){ e.preventDefault(); zoomAt(pin.s*dist(e.touches)/pin.d,pin.x,pin.y); } },{passive:false});
 view.addEventListener('touchend',function(e){ if(e.touches.length<2) pin=null; });
-view.addEventListener('wheel',function(e){ if(!e.ctrlKey) return; e.preventDefault(); var r=view.getBoundingClientRect(); zoomAt(scale*Math.exp(-e.deltaY*0.0025),e.clientX-r.left,e.clientY-r.top); },{passive:false});
+function isMouseWheel(e){ if(e.deltaMode!==0) return true; if(e.deltaX!==0) return false; var d=Math.abs(e.deltaY); return d>=40&&Math.abs(d-Math.round(d))<1e-6; }
+view.addEventListener('wheel',function(e){
+  if(!e.ctrlKey){ var bx=e.target.closest('.box'); if(bx&&bx.scrollHeight>bx.clientHeight) return; if(!isMouseWheel(e)) return; }
+  e.preventDefault(); var r=view.getBoundingClientRect(), dy=e.deltaMode===1?e.deltaY*33:e.deltaY;
+  zoomAt(scale*Math.exp(-dy*(e.ctrlKey?0.0025:0.0015)),e.clientX-r.left,e.clientY-r.top);
+},{passive:false});
 document.getElementById('zoomin').onclick=function(){ setScale(scale+.15); };
 document.getElementById('zoomout').onclick=function(){ setScale(scale-.15); };
 // drag to pan with mouse (touch uses native scrolling)
 var down=false, moved=false, sx=0, sy=0, sl=0, st=0;
 view.addEventListener('dragstart',function(e){ e.preventDefault(); });
-view.addEventListener('pointerdown',function(e){ if(e.pointerType!=='mouse'||e.button!==0) return; if(e.target.closest('.box')) return; down=true; moved=false; sx=e.clientX; sy=e.clientY; sl=view.scrollLeft; st=view.scrollTop; });
+view.addEventListener('mousedown',function(e){ if(e.button===1) e.preventDefault(); });
+view.addEventListener('pointerdown',function(e){ if(e.pointerType!=='mouse'||(e.button!==0&&e.button!==1)) return; if(e.button===0&&e.target.closest('.box')) return; down=true; moved=false; view.classList.add('press'); sx=e.clientX; sy=e.clientY; sl=view.scrollLeft; st=view.scrollTop; });
 window.addEventListener('pointermove',function(e){ if(!down) return; var dx=e.clientX-sx, dy=e.clientY-sy; if(!moved && Math.abs(dx)+Math.abs(dy)>6){ moved=true; view.classList.add('drag'); var sel=window.getSelection&&window.getSelection(); if(sel) sel.removeAllRanges(); } if(moved){ view.scrollLeft=sl-dx; view.scrollTop=st-dy; } });
-window.addEventListener('pointerup',function(){ if(!down) return; down=false; view.classList.remove('drag'); setTimeout(function(){moved=false;},0); });
+window.addEventListener('pointerup',function(){ if(!down) return; down=false; view.classList.remove('drag'); view.classList.remove('press'); setTimeout(function(){moved=false;},0); });
 function fitHeader(){ document.documentElement.style.setProperty('--hh',document.getElementById('hd').offsetHeight+'px'); }
 var lastW=window.innerWidth, rt=0;
 window.addEventListener('resize',function(){ fitHeader(); if(window.innerWidth===lastW) return; lastW=window.innerWidth; clearTimeout(rt); rt=setTimeout(function(){ var l=view.scrollLeft-PX, t=view.scrollTop-PY; pads(); render(); view.scrollTo(l+PX,t+PY); },150); });
