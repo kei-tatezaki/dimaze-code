@@ -205,7 +205,7 @@ var X0=40, COL=280, BW=230, BH=54, CW=260, FW=360, GAP=8, ROW=30, TOP=150, FROWS
 var open={title:true}, sys={}, openFile={}, glow=false, scale=1;
 var ALL={}, NODE={}, PAR={}; (function w(n){ALL[n.id]=true;NODE[n.id]=n;(n.kids||[]).forEach(function(c){PAR[c.id]=n.id;w(c);});})(T);
 function tidy(id){ var keep={}; for(var p=id;p;p=PAR[p]) keep[p]=1; Object.keys(open).forEach(function(k){ if(!keep[k]) delete open[k]; }); Object.keys(sys).forEach(function(k){ if(!keep[k.split('|')[0]]) delete sys[k]; }); }
-var popId=null, panelId=null, psys={}, PIMG=96;
+var anchorId=null, allMode=false, popId=null, panelId=null, psys={}, PIMG=96;
 var view=document.getElementById('view'), sizer=document.getElementById('sizer'), map=document.getElementById('map'), svg=document.getElementById('links'), nodes=document.getElementById('nodes');
 var lastOpened=null;
 
@@ -228,7 +228,7 @@ function wOf(n){ if(n.fcard) return FW; if(n.card) return CW; return Math.max(15
 var HG=30, WRAPH=1300;
 
 var seen={}, now={}, MW=0, MH=0, PX=0, PY=0;
-function pads(){ PX=Math.round(view.clientWidth*.5); PY=Math.round(view.clientHeight*.5); map.style.left=PX+'px'; map.style.top=PY+'px'; }
+function pads(){ PX=Math.round(view.clientWidth*.9); PY=Math.round(view.clientHeight*1.2); map.style.left=PX+'px'; map.style.top=PY+'px'; }
 function applyScale(){ map.style.transform='scale('+scale+')'; sizer.style.width=(MW*scale+2*PX)+'px'; sizer.style.height=(MH*scale+2*PY)+'px'; var z=document.getElementById('zv'); if(z) z.textContent=Math.round(scale*100)+'%'; }
 function tilt(id,m){ var h=0; for(var i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))|0; return (((h>>>3)%1000)/1000*2-1)*m; }
 function nw(id){ now[id]=1; return seen[id]?'':' new'; }
@@ -244,7 +244,7 @@ function render(){
     kids.forEach(function(c){
       var L=lay(c,colX), off=fit(L,ks.length?ks[ks.length-1].off:0), e=ext(L);
       if(firstTop===null) firstTop=off+e[0];
-      else if(off+e[1]-firstTop>WRAPH){
+      else if(off+e[1]-firstTop>(allMode?WRAPH:Infinity)){
         var mx=-Infinity; bx.forEach(function(b){ mx=Math.max(mx,b.x1); });
         colX=mx+HG*2; L=lay(c,colX); e=ext(L); off=fit(L,firstTop-e[0]);
       }
@@ -306,13 +306,16 @@ function render(){
   place(LT,TOP-mn);
   html.push('<p class="hint" style="top:'+(Math.max(maxY,TOP+120)+30)+'px"><b>使い方：</b>＋のボタンを押すと、その先の場面が伸びます。「この場面のコード」の行を押すと、中のスクリプトが一言の説明つきで並びます。マウスはホイールで拡大・縮小、押したまま動かすと地図が動きます（スマホは指で）。<br>朱色はまず見てほしい所、工具の印はゲームの外で品質を守る道具とテストです。</p>');
   nodes.innerHTML=html.join('')+pops.join('');
-  var moved=[];
-  Array.prototype.forEach.call(nodes.querySelectorAll('[data-k]'),function(el){ var o=old[el.dataset.k]; if(!o) return; var dx=o[0]-el.offsetLeft, dy=o[1]-el.offsetTop; if(dx||dy){ el.style.translate=dx+'px '+dy+'px'; moved.push(el); } });
-  if(moved.length&&!RM){ void nodes.offsetWidth; moved.forEach(function(el){ el.style.transition='translate .38s cubic-bezier(.2,.8,.2,1)'; el.style.translate='0px 0px'; }); var sv=map.querySelector('svg'); if(sv){ sv.style.transition='none'; sv.style.opacity='0'; void sv.offsetWidth; sv.style.transition='opacity .3s .25s'; sv.style.opacity='1'; } }
-  else moved.forEach(function(el){ el.style.translate=''; });
   var W=Math.max(maxX+80,view.clientWidth/scale), H=maxY+260;
   svg.setAttribute('width',W); svg.setAttribute('height',H); svg.innerHTML=paths.join('');
   map.style.width=W+'px'; map.style.height=H+'px'; MW=W; MH=H; applyScale();
+  var dA=[0,0], ae=anchorId&&nodes.querySelector('[data-k="'+anchorId+'"]');
+  if(ae&&old[anchorId]){ dA=[ae.offsetLeft-old[anchorId][0], ae.offsetTop-old[anchorId][1]]; view.scrollLeft+=dA[0]*scale; view.scrollTop+=dA[1]*scale; focus=null; }
+  anchorId=null;
+  var moved=[];
+  Array.prototype.forEach.call(nodes.querySelectorAll('[data-k]'),function(el){ var o=old[el.dataset.k]; if(!o) return; var dx=o[0]-el.offsetLeft+dA[0], dy=o[1]-el.offsetTop+dA[1]; if(dx||dy){ el.style.translate=dx+'px '+dy+'px'; moved.push(el); } });
+  if(moved.length&&!RM){ void nodes.offsetWidth; moved.forEach(function(el){ el.style.transition='translate .26s cubic-bezier(.2,.8,.2,1)'; el.style.translate='0px 0px'; }); var sv=map.querySelector('svg'); if(sv){ sv.style.transition='none'; sv.style.opacity='0'; void sv.offsetWidth; sv.style.transition='opacity .2s .2s'; sv.style.opacity='1'; } }
+  else moved.forEach(function(el){ el.style.translate=''; });
   if(focus){
     var fx=PX+focus.x*scale, fy=PY+focus.y*scale, fw=focus.w*scale, fh=Math.min(focus.h*scale,view.clientHeight-40);
     var L=view.scrollLeft, Tp=view.scrollTop, VW=view.clientWidth, VH=view.clientHeight;
@@ -333,6 +336,7 @@ nodes.addEventListener('click',function(e){
   var im=e.target.closest('[data-img]');
   if(im){ gal=SHOT[im.dataset.img]; gi=0; showLb(); document.getElementById('lb').classList.add('on'); document.getElementById('lbclose').focus(); return; }
   var b=e.target.closest('[data-n],[data-s],[data-f]'); if(!b) return;
+  var ak=b.closest('[data-k]'); anchorId=ak?ak.dataset.k:null; allMode=false;
   if(b.dataset.n){ var id=b.dataset.n; if(open[id]) delete open[id]; else { tidy(id); open[id]=true; lastOpened=id+'_c'; } }
   else if(b.dataset.s){ var k=b.dataset.s; if(sys[k]) delete sys[k]; else { sys[k]=true; lastOpened=k; } }
   else if(b.dataset.f){ var f=b.dataset.f; openFile[f]=!openFile[f]; var el=b.parentNode; el.classList.toggle('open',openFile[f]); b.setAttribute('aria-expanded',openFile[f]); return; }
@@ -376,8 +380,8 @@ document.getElementById('lbnext').onclick=function(){ gi=(gi+1)%gal.length; show
 function closeLb(){ document.getElementById('lb').classList.remove('on'); }
 document.getElementById('lbclose').onclick=closeLb; document.getElementById('lb').onclick=function(e){ if(e.target.id==='lb') closeLb(); };
 document.addEventListener('keydown',function(e){ if(!document.getElementById('lb').classList.contains('on')) return; if(e.key==='Escape') closeLb(); if(e.key==='ArrowRight') document.getElementById('lbnext').click(); if(e.key==='ArrowLeft') document.getElementById('lbprev').click(); });
-document.getElementById('all').onclick=function(){ open=Object.assign({},ALL); render(); fitAll(); };
-document.getElementById('reset').onclick=function(){ popId=null; if(panelId){panelId=null;document.body.classList.remove('pon');} open={title:true}; sys={}; openFile={}; glow=false; syncGlow(); render(); fitAll(); };
+document.getElementById('all').onclick=function(){ allMode=true; open=Object.assign({},ALL); render(); fitAll(); };
+document.getElementById('reset').onclick=function(){ allMode=false; popId=null; if(panelId){panelId=null;document.body.classList.remove('pon');} open={title:true}; sys={}; openFile={}; glow=false; syncGlow(); render(); fitAll(); };
 function syncGlow(){ document.body.classList.toggle('glow',glow); var g=document.getElementById('glow'); g.classList.toggle('on',glow); g.setAttribute('aria-pressed',glow); g.textContent=glow?'道具の光を消す':'道具だけを光らせる'; }
 document.getElementById('glow').onclick=function(){ glow=!glow; if(glow) open=Object.assign({},ALL); syncGlow(); render(); };
 function zoomAt(s,px,py){ /* px,py: point in view coords that stays put */
