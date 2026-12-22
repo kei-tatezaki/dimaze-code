@@ -112,9 +112,13 @@ body.dragging iframe{pointer-events:none}
 @keyframes grow{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.new{animation:none}}
 
-.rec{position:absolute;left:6px;bottom:6px;padding:3px 9px;border:1.5px solid var(--red);background:#F6E7C9;color:var(--red);font-size:11px;font-weight:700;cursor:pointer}
+.rec{position:absolute;left:8px;bottom:8px;padding:4px 11px 4px 9px;border:1.5px solid var(--red);border-radius:999px;background:#FFF6E4;color:var(--red);font-size:11px;font-weight:700;cursor:pointer;box-shadow:2px 2px 0 rgba(42,27,69,.35);animation:nudge 2.4s ease-in-out 1s 2}
+.rec::before{content:'💭';margin-right:3px;font-size:12px}
+@keyframes nudge{0%,100%{transform:none}50%{transform:translateY(-3px)}}
 .rec.on{background:var(--red);color:var(--card)}
-.pop{position:absolute;z-index:5;padding:10px 34px 12px 12px;background:#FBF3E1;border:2px solid var(--red);box-shadow:3px 3px 0 var(--ink);font-size:13px;line-height:1.7;animation:grow .2s ease-out}
+.pop{position:absolute;z-index:5;padding:12px 36px 14px 14px;background:#FFF6E4;border:2px solid var(--red);border-radius:16px;box-shadow:3px 3px 0 var(--ink);font-size:13px;line-height:1.75;animation:pop .22s cubic-bezier(.3,1.5,.6,1)}
+.pop::before{content:'';position:absolute;left:34px;top:-11px;width:18px;height:18px;background:#FFF6E4;border-left:2px solid var(--red);border-top:2px solid var(--red);transform:rotate(45deg);border-radius:4px 0 0 0}
+@keyframes pop{from{opacity:0;transform:scale(.85) translateY(-6px)}to{opacity:1;transform:none}}
 .pop b{display:block;font-size:11px;color:var(--red);letter-spacing:.08em}
 .px{position:absolute;right:4px;top:4px;width:32px;height:32px;border:0;background:transparent;font-size:18px;cursor:pointer}
 .pc .pm{display:flex;justify-content:space-between;align-items:center;gap:6px;height:46px;padding:0 12px;font-size:12px;font-weight:700}
@@ -236,7 +240,7 @@ var WHY={
  eater:'遊んで「誰がやっても同じ答えになる」と感じ、戦いの決まりを「奪う者が勝つ」に決め直した（11月12日）。外すと長く待ち、食べるとすぐ次が出せる。12月、開発者5人に遊んでもらい、口を主役に作り直した。',
  hud:'部品の見た目を3回いじっても決まらず、「このゲームでやらせたい事は何か、UIで何を伝えたいか」から考え直した。食べる口の丸を、左下のかたまりの中心に置いた（12月16日）。'
 };
-var MODE=(location.search.match(/[?&]v=(\d)/)||[])[1]||'0';
+var MODE='2';
 var WHYL=19;
 function whyH(id){ var t=WHY[id]; if(MODE!=='0') return 0; return t?32+Math.ceil(t.length/WHYL)*18:0; }
 var LABEL={'UIの土台':'画面の部品の土台','スペルイーター（魔法を食べる口）':'魔法を食べる口','言葉（日本語・英語・ポルトガル語）':'言葉（日・英・ポルトガル語）'};
@@ -325,7 +329,7 @@ function render(){
       }).join('');
       var img=n.shot?'<button class="shot" data-img="'+n.id.replace(/_c$/,'')+'" aria-label="画像を大きく見る：'+esc(n.shot[0][1])+'"><img src="img/'+n.shot[0][0]+'.jpg" alt="'+esc(n.shot[0][1])+'" width="260" height="146" loading="lazy">'+(n.shot.length>1?'<span class="cnt">写真 '+n.shot.length+'枚</span>':'')+'</button>':'';
       var sid2=n.id.replace(/_c$/,'');
-      if(MODE==='2'&&WHY[sid2]){ img='<div style="position:relative">'+img+'<button class="rec'+(popId===sid2?' on':'')+'" data-why="'+sid2+'" aria-expanded="'+(popId===sid2)+'">判断の記録</button></div>'; if(popId===sid2) pops.push('<div class="pop" role="dialog" aria-label="判断の記録" style="left:'+(x-8)+'px;top:'+(top+IMGH-6)+'px;width:'+(w+16)+'px"><b>判断の記録</b>'+esc(WHY[sid2])+'<button class="px" data-why="'+sid2+'" aria-label="閉じる">×</button></div>'); }
+      if(MODE==='2'&&WHY[sid2]){ img='<div style="position:relative">'+img+'<button class="rec'+(popId===sid2?' on':'')+'" data-why="'+sid2+'" aria-expanded="'+(popId===sid2)+'">判断の記録</button></div>'; if(popId===sid2) pops.push('<div class="pop" role="dialog" aria-label="判断の記録" style="left:'+(x-8)+'px;top:'+(top+IMGH-6)+'px;width:'+(w+16)+'px"><b>なんでこう作ったの？</b>'+esc(WHY[sid2])+'<button class="px" data-why="'+sid2+'" aria-label="閉じる">×</button></div>'); }
       if(lastOpened===n.id) focus={x:x,y:top,w:w,h:h};
       var wy=WHY[n.why]?'<div class="why" style="height:'+whyH(n.why)+'px"><b>判断の記録</b>'+esc(WHY[n.why])+'</div>':'';
       html.push('<div class="card'+(n.star?' star':'')+nw(n.id)+'" data-k="'+n.id+'" style="'+pos+'">'+img+wy+'<div class="hd"><span>この場面のコード</span><span>'+total+'本</span></div>'+rows+'</div>');
