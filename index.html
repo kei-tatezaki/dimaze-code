@@ -84,6 +84,35 @@ body.glow .row.tool:not(.on){background:var(--red);color:var(--card)}
 .new{animation:grow .32s ease-out}
 @keyframes grow{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.new{animation:none}}
+
+.rec{position:absolute;left:6px;bottom:6px;padding:3px 9px;border:1.5px solid var(--red);background:#F6E7C9;color:var(--red);font-size:11px;font-weight:700;cursor:pointer}
+.rec.on{background:var(--red);color:var(--card)}
+.pop{position:absolute;z-index:5;padding:10px 34px 12px 12px;background:#FBF3E1;border:2px solid var(--red);box-shadow:3px 3px 0 var(--ink);font-size:13px;line-height:1.7;animation:grow .2s ease-out}
+.pop b{display:block;font-size:11px;color:var(--red);letter-spacing:.08em}
+.px{position:absolute;right:4px;top:4px;width:32px;height:32px;border:0;background:transparent;font-size:18px;cursor:pointer}
+.pc .pm{display:flex;justify-content:space-between;align-items:center;gap:6px;height:46px;padding:0 12px;font-size:12px;font-weight:700}
+.pc .pm b{color:var(--red);white-space:nowrap}
+.pc.on{outline:3px solid var(--red);outline-offset:2px}
+#panel{position:fixed;z-index:15;display:none;flex-direction:column;background:var(--card);border-left:2px solid var(--ink);box-shadow:-4px 0 0 rgba(42,27,69,.15);right:0;top:var(--hh,64px);bottom:0;width:400px;outline:none}
+body.pon #panel{display:flex;animation:pin .22s ease-out}
+@keyframes pin{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+.grab{display:none}
+.phd{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-bottom:1.5px solid var(--ink)}
+.phd span{font-family:'Noto Serif JP',serif;font-weight:800;font-size:18px}
+.phd small{display:block;font-family:'Noto Sans JP',sans-serif;font-size:11px;font-weight:500;color:var(--sub)}
+.pbody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:20px}
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px}
+.pth{padding:0;border:1.5px solid var(--ink);background:#111;aspect-ratio:16/9;cursor:zoom-in}
+.pth img{display:block;width:100%;height:100%;object-fit:cover}
+.pwhy{margin:0 10px 10px;padding:10px 12px;background:#F6E7C9;border:1.5px dashed var(--red);font-size:13px;line-height:1.75}
+.pwhy b{display:block;font-size:11px;color:var(--red);letter-spacing:.08em}
+.psec{padding:8px 12px;border-top:1.5px dashed var(--ink);border-bottom:1.5px dashed var(--ink);font-size:12px;font-weight:700;color:var(--sub)}
+#panel .row{border-bottom:1px solid #DCD2BE;height:42px}
+.pfl{background:#FBF7EE;border-left:3px solid var(--vio)}
+@media (max-width:760px){#panel{left:0;right:0;top:auto;width:auto;height:72vh;border-left:0;border-top:2px solid var(--ink);box-shadow:0 -4px 0 rgba(42,27,69,.15)}
+ @keyframes pin{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+ .grab{display:block;width:44px;height:5px;margin:8px auto 0;background:var(--sub);opacity:.5}
+ body.pon .zoom{display:none}}
 @media (max-width:600px){header{padding:8px 10px;gap:6px}header h1{font-size:16px}header h1 small{display:none}.tools{margin-left:0;flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px}.tb{flex:none;min-height:36px;padding:0 10px;font-size:12px}}
 </style>
 </head>
@@ -101,6 +130,7 @@ body.glow .row.tool:not(.on){background:var(--red);color:var(--card)}
   <div id="sizer"><div id="map"><svg id="links" aria-hidden="true"></svg><div id="nodes"></div></div></div>
 </main>
 <div class="zoom" role="group" aria-label="拡大・縮小"><button class="tb" id="zoomout" aria-label="小さく">−</button><span id="zv" aria-live="polite">100%</span><button class="tb" id="zoomin" aria-label="大きく">＋</button></div>
+<aside id="panel" tabindex="-1" aria-label="場面の中身"></aside>
 <div id="lb" role="dialog" aria-modal="true" aria-label="画像"><img alt=""><p></p><div class="lbnav"><button id="lbprev" aria-label="前の写真">← 前</button><button id="lbclose">閉じる</button><button id="lbnext" aria-label="次の写真">次 →</button></div></div>
 <script src="files.js"></script>
 <script>
@@ -149,20 +179,22 @@ var WHY={
  eater:'遊んで「誰がやっても同じ答えになる」と感じ、戦いの決まりを「奪う者が勝つ」に決め直した（11月12日）。外すと長く待ち、食べるとすぐ次が出せる。12月、開発者5人に遊んでもらい、口を主役に作り直した。',
  hud:'部品の見た目を3回いじっても決まらず、「このゲームでやらせたい事は何か、UIで何を伝えたいか」から考え直した。食べる口の丸を、左下のかたまりの中心に置いた（12月16日）。'
 };
+var MODE=(location.search.match(/[?&]v=(\d)/)||[])[1]||'0';
 var WHYL=19;
-function whyH(id){ var t=WHY[id]; return t?32+Math.ceil(t.length/WHYL)*18:0; }
+function whyH(id){ var t=WHY[id]; if(MODE!=='0') return 0; return t?32+Math.ceil(t.length/WHYL)*18:0; }
 var LABEL={'UIの土台':'画面の部品の土台','スペルイーター（魔法を食べる口）':'魔法を食べる口','言葉（日本語・英語・ポルトガル語）':'言葉（日・英・ポルトガル語）'};
 var IMGH=146;
 var X0=40, COL=280, BW=230, BH=64, CW=260, FW=360, GAP=18, ROW=34, TOP=150, FROWS=7;
 var open={title:true}, sys={}, openFile={}, glow=false, scale=1;
-var ALL={}; (function w(n){ALL[n.id]=true;(n.kids||[]).forEach(w);})(T);
+var ALL={}, NODE={}; (function w(n){ALL[n.id]=true;NODE[n.id]=n;(n.kids||[]).forEach(w);})(T);
+var popId=null, panelId=null, psys={}, PIMG=96;
 var view=document.getElementById('view'), sizer=document.getElementById('sizer'), map=document.getElementById('map'), svg=document.getElementById('links'), nodes=document.getElementById('nodes');
 var lastOpened=null;
 
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function kidsOf(n){
   if(n.fcard) return [];
-  if(n.card) return n.rows.filter(function(r){return sys[r.k];}).map(function(r){return {fcard:true,id:r.k,title:r.t,tool:r.tool,files:FILES[r.key]||[]};});
+  if(n.card){ if(MODE==='1') return []; } if(n.card) return n.rows.filter(function(r){return sys[r.k];}).map(function(r){return {fcard:true,id:r.k,title:r.t,tool:r.tool,files:FILES[r.key]||[]};});
   if(!open[n.id]) return [];
   var k=[];
   if(n.code){
@@ -173,7 +205,7 @@ function kidsOf(n){
   (n.kids||[]).forEach(function(c){k.push(c);});
   return k;
 }
-function hOf(n){ if(n.fcard){ var h=46; var c=Math.min(n.files.length,FROWS); return h+c*64; } return n.card?40+(n.shot?IMGH:0)+whyH(n.why)+n.rows.length*ROW:BH; }
+function hOf(n){ if(n.fcard){ var h=46; var c=Math.min(n.files.length,FROWS); return h+c*64; } if(n.card&&MODE==='1') return (n.shot?PIMG:0)+46; return n.card?40+(n.shot?IMGH:0)+whyH(n.why)+n.rows.length*ROW:BH; }
 function wOf(n){ return n.fcard?FW:(n.card?CW:BW); }
 
 var seen={}, now={}, MW=0, MH=0;
@@ -181,7 +213,7 @@ function applyScale(){ map.style.transform='scale('+scale+')'; sizer.style.width
 function nw(id){ now[id]=1; return seen[id]?'':' new'; }
 function render(){
   now={};
-  var html=[], paths=[], maxX=0, maxY=0, focus=null;
+  var html=[], paths=[], pops=[], maxX=0, maxY=0, focus=null;
   function place(n,depth,y){
     var kids=kidsOf(n), cy=y, tops=[];
     kids.forEach(function(c){ var r=place(c,depth+1,cy); tops.push(r); cy+=r.span+GAP; });
@@ -196,6 +228,12 @@ function render(){
       }).join('');
       html.push('<section class="fcard'+(n.tool?' tool':'')+nw(n.id)+'" style="'+pos+'"><div class="hd"><span>'+esc(n.title)+'</span><span>'+n.files.length+'本・長い順</span></div><div class="box" style="max-height:'+(FROWS*64+120)+'px">'+fs+'</div></section>');
       if(lastOpened===n.id) focus={x:x,y:top,w:w,h:h};
+    }else if(n.card&&MODE==='1'){
+      var total=n.rows.reduce(function(a,r){return a+r.n;},0), sid=n.id.replace(/_c$/,''), on=panelId===sid;
+      var im1=n.shot?'<img src="img/'+n.shot[0][0]+'.jpg" alt="" width="260" height="'+PIMG+'" loading="lazy" style="display:block;width:100%;height:'+PIMG+'px;object-fit:cover;border-bottom:1.5px solid var(--ink)">':'';
+      var meta='コード'+total+'本'+(n.shot?'・写真'+n.shot.length+'枚':'')+(WHY[sid]?'・記録あり':'');
+      if(lastOpened===n.id) focus={x:x,y:top,w:w,h:h};
+      html.push('<button class="card pc'+(n.star?' star':'')+(on?' on':'')+nw(n.id)+'" data-p="'+sid+'" aria-expanded="'+on+'" style="'+pos+'padding:0;text-align:left;cursor:pointer">'+im1+'<span class="pm"><span>'+meta+'</span><b>'+(on?'閉じる':'開く ↑')+'</b></span></button>');
     }else if(n.card){
       var total=n.rows.reduce(function(a,r){return a+r.n;},0);
       var rows=n.rows.map(function(r){
@@ -204,6 +242,8 @@ function render(){
         return '<button class="row'+(r.tool?' tool':'')+(on?' on':'')+'" data-s="'+esc(r.k)+'" aria-expanded="'+on+'"><span class="l">'+icon+esc(r.t)+'</span><span class="r">'+r.n+'本<b>'+(on?'−':'＋')+'</b></span></button>';
       }).join('');
       var img=n.shot?'<button class="shot" data-img="'+n.id.replace(/_c$/,'')+'" aria-label="画像を大きく見る：'+esc(n.shot[0][1])+'"><img src="img/'+n.shot[0][0]+'.jpg" alt="'+esc(n.shot[0][1])+'" width="260" height="146" loading="lazy">'+(n.shot.length>1?'<span class="cnt">写真 '+n.shot.length+'枚</span>':'')+'</button>':'';
+      var sid2=n.id.replace(/_c$/,'');
+      if(MODE==='2'&&WHY[sid2]){ img='<div style="position:relative">'+img+'<button class="rec'+(popId===sid2?' on':'')+'" data-why="'+sid2+'" aria-expanded="'+(popId===sid2)+'">判断の記録</button></div>'; if(popId===sid2) pops.push('<div class="pop" role="dialog" aria-label="判断の記録" style="left:'+(x-8)+'px;top:'+(top+IMGH-6)+'px;width:'+(w+16)+'px"><b>判断の記録</b>'+esc(WHY[sid2])+'<button class="px" data-why="'+sid2+'" aria-label="閉じる">×</button></div>'); }
       if(lastOpened===n.id) focus={x:x,y:top,w:w,h:h};
       var wy=WHY[n.why]?'<div class="why" style="height:'+whyH(n.why)+'px"><b>判断の記録</b>'+esc(WHY[n.why])+'</div>':'';
       html.push('<div class="card'+(n.star?' star':'')+nw(n.id)+'" style="'+pos+'">'+img+wy+'<div class="hd"><span>この場面のコード</span><span>'+total+'本</span></div>'+rows+'</div>');
@@ -223,7 +263,7 @@ function render(){
   }
   place(T,0,TOP);
   html.push('<p class="hint" style="top:'+(Math.max(maxY,TOP+120)+30)+'px"><b>使い方：</b>＋のボタンを押すと、その先の場面が伸びます。「この場面のコード」の行を押すと、中のスクリプトが一言の説明つきで並びます。指でつかんで地図を動かせます。<br>朱色はまず見てほしい所、工具の印はゲームの外で品質を守る道具とテストです。</p>');
-  nodes.innerHTML=html.join('');
+  nodes.innerHTML=html.join('')+pops.join('');
   var W=Math.max(maxX+80,view.clientWidth/scale), H=maxY+260;
   svg.setAttribute('width',W); svg.setAttribute('height',H); svg.innerHTML=paths.join('');
   map.style.width=W+'px'; map.style.height=H+'px'; MW=W; MH=H; applyScale();
@@ -239,6 +279,11 @@ function render(){
 }
 nodes.addEventListener('click',function(e){
   if(moved) return;
+  var wy=e.target.closest('[data-why]');
+  if(wy){ popId=popId===wy.dataset.why?null:wy.dataset.why; render(); return; }
+  if(popId&&!e.target.closest('.pop')){ popId=null; render(); return; }
+  var pp=e.target.closest('[data-p]');
+  if(pp){ var id=pp.dataset.p; if(panelId===id) closePanel(); else openPanel(id); return; }
   var im=e.target.closest('[data-img]');
   if(im){ gal=SHOT[im.dataset.img]; gi=0; showLb(); document.getElementById('lb').classList.add('on'); document.getElementById('lbclose').focus(); return; }
   var b=e.target.closest('[data-n],[data-s],[data-f]'); if(!b) return;
@@ -247,6 +292,30 @@ nodes.addEventListener('click',function(e){
   else if(b.dataset.f){ var f=b.dataset.f; openFile[f]=!openFile[f]; var el=b.parentNode; el.classList.toggle('open',openFile[f]); b.setAttribute('aria-expanded',openFile[f]); return; }
   render();
 });
+function openPanel(id){ panelId=id; psys={}; renderPanel(); document.body.classList.add('pon'); render(); document.getElementById('panel').focus(); }
+function closePanel(){ panelId=null; document.body.classList.remove('pon'); render(); }
+function renderPanel(){
+  var P=document.getElementById('panel'), n=NODE[panelId]; if(!n) return;
+  var rows=n.code.map(function(r){return {t:r[0],n:r[1],key:r[0],k:n.id+'|'+r[0],tool:false};});
+  if(n.tools) rows.push({t:'道具・テスト',n:n.tools,key:'tools:'+n.id,k:n.id+'|tools',tool:true});
+  var sh=SHOT[n.id]||[];
+  var g=sh.map(function(p,i){return '<button class="pth" data-pimg="'+i+'" aria-label="大きく見る：'+esc(p[1])+'"><img src="img/'+p[0]+'.jpg" alt="'+esc(p[1])+'" loading="lazy"></button>';}).join('');
+  var wy=WHY[n.id]?'<div class="pwhy"><b>判断の記録</b>'+esc(WHY[n.id])+'</div>':'';
+  var rs=rows.map(function(r){
+    var on=!!psys[r.k], fl='';
+    if(on) fl='<div class="pfl">'+(FILES[r.key]||[]).map(function(f,i){ var k=r.k+'#'+i, o=!!openFile[k];
+      return '<div class="f'+(o?' open':'')+'"><button data-pf="'+esc(k)+'" aria-expanded="'+o+'"><span class="n"><span>'+esc(f[0])+'.cs</span><span>'+f[1].toLocaleString()+'行</span></span><span class="d">'+esc(f[2])+'</span></button><div class="more">'+esc(f[4])+'<br><a href="'+GH+encodeURI(f[3])+'" target="_blank" rel="noopener">コードを読む（GitHub）→</a></div></div>'; }).join('')+'</div>';
+    return '<button class="row'+(r.tool?' tool':'')+(on?' on':'')+'" data-ps="'+esc(r.k)+'" aria-expanded="'+on+'"><span class="l">'+esc(LABEL[r.t]||r.t)+'</span><span class="r">'+r.n+'本<b>'+(on?'−':'＋')+'</b></span></button>'+fl;
+  }).join('');
+  P.innerHTML='<div class="grab" aria-hidden="true"></div><div class="phd"><span><small>'+esc(n.kind)+'</small>'+esc(n.label)+'</span><button class="tb" id="pclose">閉じる</button></div><div class="pbody">'+(g?'<div class="pg">'+g+'</div>':'')+wy+'<div class="psec">この場面のコード</div>'+rs+'</div>';
+}
+document.getElementById('panel').addEventListener('click',function(e){
+  if(e.target.closest('#pclose')){ closePanel(); return; }
+  var t=e.target.closest('[data-pimg]'); if(t){ gal=SHOT[panelId]; gi=+t.dataset.pimg; showLb(); document.getElementById('lb').classList.add('on'); document.getElementById('lbclose').focus(); return; }
+  var r=e.target.closest('[data-ps]'); if(r){ var k=r.dataset.ps; if(psys[k]) delete psys[k]; else psys[k]=true; var y=document.querySelector('#panel .pbody').scrollTop; renderPanel(); document.querySelector('#panel .pbody').scrollTop=y; return; }
+  var f=e.target.closest('[data-pf]'); if(f){ var k2=f.dataset.pf; openFile[k2]=!openFile[k2]; f.parentNode.classList.toggle('open',openFile[k2]); f.setAttribute('aria-expanded',openFile[k2]); }
+});
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&panelId&&!document.getElementById('lb').classList.contains('on')) closePanel(); });
 var gal=null, gi=0;
 function showLb(){ var lb=document.getElementById('lb'), g=gal[gi]; lb.querySelector('img').src='img/'+g[0]+'.jpg'; lb.querySelector('img').alt=g[1]; lb.querySelector('p').textContent=(gal.length>1?(gi+1)+' / '+gal.length+'　':'')+g[1]; document.getElementById('lbprev').style.visibility=document.getElementById('lbnext').style.visibility=gal.length>1?'visible':'hidden'; }
 document.getElementById('lbprev').onclick=function(){ gi=(gi+gal.length-1)%gal.length; showLb(); };
@@ -255,7 +324,7 @@ function closeLb(){ document.getElementById('lb').classList.remove('on'); }
 document.getElementById('lbclose').onclick=closeLb; document.getElementById('lb').onclick=function(e){ if(e.target.id==='lb') closeLb(); };
 document.addEventListener('keydown',function(e){ if(!document.getElementById('lb').classList.contains('on')) return; if(e.key==='Escape') closeLb(); if(e.key==='ArrowRight') document.getElementById('lbnext').click(); if(e.key==='ArrowLeft') document.getElementById('lbprev').click(); });
 document.getElementById('all').onclick=function(){ open=Object.assign({},ALL); render(); };
-document.getElementById('reset').onclick=function(){ open={title:true}; sys={}; openFile={}; glow=false; syncGlow(); render(); view.scrollTo(0,0); };
+document.getElementById('reset').onclick=function(){ popId=null; if(panelId){panelId=null;document.body.classList.remove('pon');} open={title:true}; sys={}; openFile={}; glow=false; syncGlow(); render(); view.scrollTo(0,0); };
 function syncGlow(){ document.body.classList.toggle('glow',glow); var g=document.getElementById('glow'); g.classList.toggle('on',glow); g.setAttribute('aria-pressed',glow); g.textContent=glow?'道具の光を消す':'道具だけを光らせる'; }
 document.getElementById('glow').onclick=function(){ glow=!glow; if(glow) open=Object.assign({},ALL); syncGlow(); render(); };
 function zoomAt(s,px,py){ /* px,py: point in view coords that stays put */
