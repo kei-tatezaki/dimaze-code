@@ -91,6 +91,17 @@ body.glow .row.tool:not(.on){background:var(--red);color:var(--card)}
 body.pon .stw{display:none}
 .box{scrollbar-width:thin;scrollbar-color:var(--ink) transparent}
 .box::-webkit-scrollbar{width:8px}.box::-webkit-scrollbar-track{background:transparent}.box::-webkit-scrollbar-thumb{background:var(--ink);border:2px solid var(--card)}
+.qm{position:fixed;right:16px;bottom:84px;z-index:12;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--sub);background:var(--card);color:var(--sub);font-weight:700;font-size:15px;opacity:.75;cursor:pointer}
+.qm:hover,.qm:focus-visible{opacity:1;color:var(--ink);border-color:var(--ink)}
+.about{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(42,27,69,.45);padding:16px}
+.about[hidden]{display:none}
+.ab-in{position:relative;max-width:560px;max-height:calc(100vh - 32px);overflow-y:auto;background:var(--card);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:22px 24px;font-size:14px;line-height:1.8}
+.ab-in h2{margin:0 0 6px;font-family:'Noto Serif JP',serif;font-size:20px}
+.ab-in h3{margin:14px 0 2px;font-size:13px;color:var(--red);letter-spacing:.06em}
+.ab-in p,.ab-in ul{margin:0}.ab-in ul{padding-left:1.2em}
+.ab-l{margin-top:16px!important;padding-top:10px;border-top:1.5px dashed var(--ink);font-size:13px}
+.ab-l a{color:var(--vio);font-weight:700;margin-right:10px}
+.ab-x{position:absolute;right:8px;top:8px;width:36px;height:36px;border:0;background:transparent;font-size:22px;cursor:pointer}
 .hint{position:absolute;left:40px;font-size:13px;line-height:1.7;color:var(--sub);max-width:340px}
 .hint b{color:var(--ink)}
 .new{animation:grow .32s ease-out}
@@ -142,11 +153,34 @@ body.pon #panel{display:flex;animation:pin .22s ease-out}
 <main id="view" aria-label="コードの地図">
   <div id="sizer"><div id="map"><svg id="links" aria-hidden="true"></svg><div id="nodes"></div></div></div>
 </main>
+<button class="qm" id="qm" aria-label="このサイトについて" aria-haspopup="dialog">?</button>
 <div class="zoom" role="group" aria-label="拡大・縮小"><button class="tb" id="zoomout" aria-label="小さく">−</button><span id="zv" aria-live="polite">100%</span><button class="tb" id="zoomin" aria-label="大きく">＋</button></div>
 <div id="stw" class="stw">
   <div class="stw-in"><iframe title="DIMAZE の Steam ストア" src="about:blank" data-src="https://store.steampowered.com/widget/4859690/" width="646" height="190" frameborder="0" loading="lazy"></iframe>
   <button class="stw-x" id="stwx" aria-label="Steam の窓を隠す">隠す</button></div>
   <button class="stw-pill" id="stwp" aria-expanded="false">Steam ページ ▲</button>
+</div>
+<div id="about" class="about" role="dialog" aria-modal="true" aria-labelledby="abt" hidden>
+  <div class="ab-in">
+    <button class="ab-x" id="abx" aria-label="閉じる">×</button>
+    <h2 id="abt">このサイトについて</h2>
+    <h3>何のためのサイトか</h3>
+    <p>3Dアクションローグライト『DIMAZE』のコードを、ゲームの画面の流れに沿ってたどるための地図です。「この場面を動かしているのはどのスクリプトか」を、コードを開く前につかめるようにしました。</p>
+    <h3>載っているもの</h3>
+    <p>実際にゲームで使っている自作の C# スクリプト 1,324本です。技術資料にある 1,842本は試作も含めた全体の数です。</p>
+    <h3>見方</h3>
+    <ul>
+      <li>「タイトル画面」から＋を押すと、その先の場面が伸びます。</li>
+      <li>「この場面のコード」の行を押すとスクリプトが並び、もう一度押すと説明と GitHub へのリンクが出ます。</li>
+      <li>朱色の枠はまず見てほしい所、工具の印はゲームの外で品質を守る道具とテストです。</li>
+      <li>「判断の記録」は、なぜその作りにしたかのメモです。</li>
+    </ul>
+    <h3>操作</h3>
+    <p>マウスはホイールで拡大・縮小、押したまま動かすと地図が動きます。スマホは指で動かし、つまんで拡大します。</p>
+    <h3>AIの使い方</h3>
+    <p>コードは Claude Code に部品ごとに生成させています。仕様と仕組みの設計、組み立て、動作確認、不具合の原因調査は舘﨑が行っています。ファイルの説明文も AI が書いたものです。</p>
+    <p class="ab-l">作った人：舘﨑 慶（tazarosu）<br><a href="https://github.com/kei-tatezaki/dimaze-source" target="_blank" rel="noopener">コード（GitHub）</a>　<a href="https://store.steampowered.com/app/4859690/DIMAZE/?utm_source=codeguide&amp;utm_campaign=about" target="_blank" rel="noopener">Steam ページ</a></p>
+  </div>
 </div>
 <aside id="panel" tabindex="-1" aria-label="場面の中身"></aside>
 <div id="lb" role="dialog" aria-modal="true" aria-label="画像"><img alt=""><p></p><div class="lbnav"><button id="lbprev" aria-label="前の写真">← 前</button><button id="lbclose">閉じる</button><button id="lbnext" aria-label="次の写真">次 →</button></div></div>
@@ -374,6 +408,14 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&panelId&&!
   document.getElementById('stwx').onclick=function(){ set(false); };
   document.getElementById('stwp').onclick=function(){ set(true); };
   set(window.innerWidth>=900);
+})();
+(function(){
+  var d=document.getElementById('about'), q=document.getElementById('qm');
+  function op(){ d.hidden=false; document.getElementById('abx').focus(); }
+  function cl(){ d.hidden=true; q.focus(); }
+  q.onclick=op; document.getElementById('abx').onclick=cl;
+  d.addEventListener('click',function(e){ if(e.target===d) cl(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!d.hidden) cl(); });
 })();
 var gal=null, gi=0;
 function showLb(){ var lb=document.getElementById('lb'), g=gal[gi]; lb.querySelector('img').src='img/'+g[0]+'.jpg'; lb.querySelector('img').alt=g[1]; lb.querySelector('p').textContent=(gal.length>1?(gi+1)+' / '+gal.length+'　':'')+g[1]; document.getElementById('lbprev').style.visibility=document.getElementById('lbnext').style.visibility=gal.length>1?'visible':'hidden'; }
