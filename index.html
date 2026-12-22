@@ -327,12 +327,20 @@ function closeLb(){ document.getElementById('lb').classList.remove('on'); }
 document.getElementById('lbclose').onclick=closeLb; document.getElementById('lb').onclick=function(e){ if(e.target.id==='lb') closeLb(); };
 document.addEventListener('keydown',function(e){ if(!document.getElementById('lb').classList.contains('on')) return; if(e.key==='Escape') closeLb(); if(e.key==='ArrowRight') document.getElementById('lbnext').click(); if(e.key==='ArrowLeft') document.getElementById('lbprev').click(); });
 document.getElementById('all').onclick=function(){ open=Object.assign({},ALL); render(); };
-document.getElementById('reset').onclick=function(){ popId=null; if(panelId){panelId=null;document.body.classList.remove('pon');} open={title:true}; sys={}; openFile={}; glow=false; syncGlow(); render(); view.scrollTo(PX,PY); };
+document.getElementById('reset').onclick=function(){ popId=null; if(panelId){panelId=null;document.body.classList.remove('pon');} open={title:true}; sys={}; openFile={}; glow=false; syncGlow(); render(); fitAll(); };
 function syncGlow(){ document.body.classList.toggle('glow',glow); var g=document.getElementById('glow'); g.classList.toggle('on',glow); g.setAttribute('aria-pressed',glow); g.textContent=glow?'道具の光を消す':'道具だけを光らせる'; }
 document.getElementById('glow').onclick=function(){ glow=!glow; if(glow) open=Object.assign({},ALL); syncGlow(); render(); };
 function zoomAt(s,px,py){ /* px,py: point in view coords that stays put */
   s=Math.max(.35,Math.min(1.6,s)); var mx=(view.scrollLeft+px-PX)/scale, my=(view.scrollTop+py-PY)/scale;
   scale=s; applyScale(); view.scrollLeft=mx*scale-px+PX; view.scrollTop=my*scale-py+PY; }
+function fitAll(){
+  var a=1e9,b=1e9,c=-1e9,d=-1e9;
+  Array.prototype.forEach.call(nodes.children,function(el){ if(el.classList.contains('hint')) return; a=Math.min(a,el.offsetLeft); b=Math.min(b,el.offsetTop); c=Math.max(c,el.offsetLeft+el.offsetWidth); d=Math.max(d,el.offsetTop+el.offsetHeight); });
+  if(c<a) return;
+  var VW=view.clientWidth, VH=view.clientHeight, m=Math.min(48,VW*.06);
+  scale=Math.max(.35,Math.min(1,(VW-2*m)/(c-a),(VH-2*m)/(d-b))); applyScale();
+  view.scrollLeft=PX+(a+c)/2*scale-VW/2; view.scrollTop=PY+(b+d)/2*scale-VH/2;
+}
 function setScale(s){ zoomAt(s,view.clientWidth/2,view.clientHeight/2); }
 // pinch (two fingers) and ctrl+wheel / trackpad pinch
 var pin=null;
@@ -353,11 +361,10 @@ function fitHeader(){ document.documentElement.style.setProperty('--hh',document
 var lastW=window.innerWidth, rt=0;
 window.addEventListener('resize',function(){ fitHeader(); if(window.innerWidth===lastW) return; lastW=window.innerWidth; clearTimeout(rt); rt=setTimeout(function(){ var l=view.scrollLeft-PX, t=view.scrollTop-PY; pads(); render(); view.scrollTo(l+PX,t+PY); },150); });
 fitHeader();
-if(window.innerWidth<600){ scale=.8; X0=16; }
-lastOpened='title';
+if(window.innerWidth<600){ X0=16; }
 pads();
 render();
-view.scrollTo(PX,PY);
+fitAll();
 })();
 </script>
 </body>
