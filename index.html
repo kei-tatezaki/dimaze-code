@@ -400,8 +400,8 @@ view.addEventListener('touchmove',function(e){ if(pin&&e.touches.length===2){ e.
 view.addEventListener('touchend',function(e){ if(e.touches.length<2) pin=null; });
 function isMouseWheel(e){ if(e.deltaMode!==0) return true; if(e.deltaX!==0) return false; var d=Math.abs(e.deltaY); return d>=40&&Math.abs(d-Math.round(d))<1e-6; }
 view.addEventListener('wheel',function(e){
-  if(!e.ctrlKey){ var bx=e.target.closest('.box'); if(bx&&bx.scrollHeight>bx.clientHeight) return; if(!isMouseWheel(e)) return; }
-  e.preventDefault(); var r=view.getBoundingClientRect(), dy=e.deltaMode===1?e.deltaY*33:e.deltaY;
+  if(!e.ctrlKey){ var bx=e.target.closest('.box'); if(bx&&bx.scrollHeight>bx.clientHeight) return; }
+  e.preventDefault(); var r=view.getBoundingClientRect(), dy=e.deltaMode===1?e.deltaY*33:(e.deltaMode===2?e.deltaY*400:e.deltaY); dy=Math.max(-120,Math.min(120,dy));
   zoomAt(scale*Math.exp(-dy*(e.ctrlKey?0.0025:0.0015)),e.clientX-r.left,e.clientY-r.top);
 },{passive:false});
 document.getElementById('zoomin').onclick=function(){ setScale(scale+.15); };
