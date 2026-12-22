@@ -42,7 +42,7 @@ header h1 small{display:block;font-family:'Noto Sans JP',sans-serif;font-weight:
 .node.star:not(.open) .mark{color:var(--red)}
 .card{position:absolute;background:var(--card);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);}
 .card.star{border:2.4px solid var(--red)}
-.shot{display:block;width:100%;height:146px;padding:0;border:0;border-bottom:1.5px solid var(--ink);background:#111;cursor:zoom-in}
+.shot{display:block;width:100%;height:120px;padding:0;border:0;border-bottom:1.5px solid var(--ink);background:#111;cursor:zoom-in}
 .shot{position:relative}
 .cnt{position:absolute;right:6px;bottom:6px;padding:2px 8px;background:rgba(42,27,69,.85);color:var(--card);font-size:11px;font-weight:700}
 .lbnav{display:flex;gap:10px}
@@ -53,7 +53,7 @@ header h1 small{display:block;font-family:'Noto Sans JP',sans-serif;font-weight:
 #lb p{margin:0;color:var(--card);font-size:14px}
 #lb button{min-height:44px;padding:0 18px;border:1.5px solid var(--card);background:transparent;color:var(--card);font-weight:700;cursor:pointer}
 .card .hd{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1.5px dashed var(--ink);font-size:12px;font-weight:700;color:var(--sub)}
-.row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;height:34px;padding:0 10px 0 12px;border:0;background:transparent;font-size:13px;font-weight:700;text-align:left;cursor:pointer}
+.row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;height:30px;padding:0 10px 0 12px;border:0;background:transparent;font-size:13px;font-weight:700;text-align:left;cursor:pointer}
 .row .l{display:flex;align-items:center;gap:6px;min-width:0}
 .row .r{display:flex;align-items:center;gap:8px;font-weight:400;white-space:nowrap}
 .row .r b{font-weight:700}
@@ -185,10 +185,12 @@ var MODE=(location.search.match(/[?&]v=(\d)/)||[])[1]||'0';
 var WHYL=19;
 function whyH(id){ var t=WHY[id]; if(MODE!=='0') return 0; return t?32+Math.ceil(t.length/WHYL)*18:0; }
 var LABEL={'UIの土台':'画面の部品の土台','スペルイーター（魔法を食べる口）':'魔法を食べる口','言葉（日本語・英語・ポルトガル語）':'言葉（日・英・ポルトガル語）'};
-var IMGH=146;
-var X0=40, COL=280, BW=230, BH=64, CW=260, FW=360, GAP=10, ROW=34, TOP=150, FROWS=7;
+var IMGH=120;
+var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var X0=40, COL=280, BW=230, BH=54, CW=260, FW=360, GAP=8, ROW=30, TOP=150, FROWS=7;
 var open={title:true}, sys={}, openFile={}, glow=false, scale=1;
-var ALL={}, NODE={}; (function w(n){ALL[n.id]=true;NODE[n.id]=n;(n.kids||[]).forEach(w);})(T);
+var ALL={}, NODE={}, PAR={}; (function w(n){ALL[n.id]=true;NODE[n.id]=n;(n.kids||[]).forEach(function(c){PAR[c.id]=n.id;w(c);});})(T);
+function tidy(id){ var keep={}; for(var p=id;p;p=PAR[p]) keep[p]=1; Object.keys(open).forEach(function(k){ if(!keep[k]) delete open[k]; }); Object.keys(sys).forEach(function(k){ if(!keep[k.split('|')[0]]) delete sys[k]; }); }
 var popId=null, panelId=null, psys={}, PIMG=96;
 var view=document.getElementById('view'), sizer=document.getElementById('sizer'), map=document.getElementById('map'), svg=document.getElementById('links'), nodes=document.getElementById('nodes');
 var lastOpened=null;
@@ -217,6 +219,7 @@ function applyScale(){ map.style.transform='scale('+scale+')'; sizer.style.width
 function tilt(id,m){ var h=0; for(var i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))|0; return (((h>>>3)%1000)/1000*2-1)*m; }
 function nw(id){ now[id]=1; return seen[id]?'':' new'; }
 function render(){
+  var old={}; Array.prototype.forEach.call(nodes.querySelectorAll('[data-k]'),function(el){ old[el.dataset.k]=[el.offsetLeft,el.offsetTop]; });
   now={};
   var html=[], paths=[], pops=[], maxX=0, maxY=0, focus=null;
   function lay(n,x){
@@ -243,14 +246,14 @@ function render(){
         return '<div class="f'+(o?' open':'')+'"><button data-f="'+esc(k)+'" aria-expanded="'+o+'"><span class="n"><span>'+esc(f[0])+'.cs</span><span>'+f[1].toLocaleString()+'行</span></span><span class="d">'+esc(f[2])+'</span></button>'+
           '<div class="more">'+esc(f[4])+'<br><a href="'+GH+encodeURI(f[3])+'" target="_blank" rel="noopener">コードを読む（GitHub）→</a></div></div>';
       }).join('');
-      html.push('<section class="fcard'+(n.tool?' tool':'')+nw(n.id)+'" style="'+pos+'"><div class="hd"><span>'+esc(n.title)+'</span><span>'+n.files.length+'本・長い順</span></div><div class="box" style="max-height:'+(FROWS*64+120)+'px">'+fs+'</div></section>');
+      html.push('<section class="fcard'+(n.tool?' tool':'')+nw(n.id)+'" data-k="'+n.id+'" style="'+pos+'"><div class="hd"><span>'+esc(n.title)+'</span><span>'+n.files.length+'本・長い順</span></div><div class="box" style="max-height:'+(FROWS*64+120)+'px">'+fs+'</div></section>');
       if(lastOpened===n.id) focus={x:x,y:top,w:w,h:h};
     }else if(n.card&&MODE==='1'){
       var total=n.rows.reduce(function(a,r){return a+r.n;},0), sid=n.id.replace(/_c$/,''), on=panelId===sid;
       var im1=n.shot?'<img src="img/'+n.shot[0][0]+'.jpg" alt="" width="260" height="'+PIMG+'" loading="lazy" style="display:block;width:100%;height:'+PIMG+'px;object-fit:cover;border-bottom:1.5px solid var(--ink)">':'';
       var meta='コード'+total+'本'+(n.shot?'・写真'+n.shot.length+'枚':'')+(WHY[sid]?'・記録あり':'');
       if(lastOpened===n.id) focus={x:x,y:top,w:w,h:h};
-      html.push('<button class="card pc'+(n.star?' star':'')+(on?' on':'')+nw(n.id)+'" data-p="'+sid+'" aria-expanded="'+on+'" style="'+pos+'padding:0;text-align:left;cursor:pointer">'+im1+'<span class="pm"><span>'+meta+'</span><b>'+(on?'閉じる':'開く ↑')+'</b></span></button>');
+      html.push('<button class="card pc'+(n.star?' star':'')+(on?' on':'')+nw(n.id)+'" data-p="'+sid+'" aria-expanded="'+on+'" data-k="'+n.id+'" style="'+pos+'padding:0;text-align:left;cursor:pointer">'+im1+'<span class="pm"><span>'+meta+'</span><b>'+(on?'閉じる':'開く ↑')+'</b></span></button>');
     }else if(n.card){
       var total=n.rows.reduce(function(a,r){return a+r.n;},0);
       var rows=n.rows.map(function(r){
@@ -263,10 +266,10 @@ function render(){
       if(MODE==='2'&&WHY[sid2]){ img='<div style="position:relative">'+img+'<button class="rec'+(popId===sid2?' on':'')+'" data-why="'+sid2+'" aria-expanded="'+(popId===sid2)+'">判断の記録</button></div>'; if(popId===sid2) pops.push('<div class="pop" role="dialog" aria-label="判断の記録" style="left:'+(x-8)+'px;top:'+(top+IMGH-6)+'px;width:'+(w+16)+'px"><b>判断の記録</b>'+esc(WHY[sid2])+'<button class="px" data-why="'+sid2+'" aria-label="閉じる">×</button></div>'); }
       if(lastOpened===n.id) focus={x:x,y:top,w:w,h:h};
       var wy=WHY[n.why]?'<div class="why" style="height:'+whyH(n.why)+'px"><b>判断の記録</b>'+esc(WHY[n.why])+'</div>':'';
-      html.push('<div class="card'+(n.star?' star':'')+nw(n.id)+'" style="'+pos+'">'+img+wy+'<div class="hd"><span>この場面のコード</span><span>'+total+'本</span></div>'+rows+'</div>');
+      html.push('<div class="card'+(n.star?' star':'')+nw(n.id)+'" data-k="'+n.id+'" style="'+pos+'">'+img+wy+'<div class="hd"><span>この場面のコード</span><span>'+total+'本</span></div>'+rows+'</div>');
     }else{
       var o=!!open[n.id];
-      html.push('<button class="node'+(o?' open':'')+(n.star?' star':'')+nw(n.id)+'" data-n="'+n.id+'" aria-expanded="'+o+'" style="'+pos+'height:'+BH+'px"><span><span class="k">'+esc(n.kind)+'</span><span class="t">'+esc(n.label)+'</span></span><span class="mark">'+(o?'−':'+')+'</span></button>');
+      html.push('<button class="node'+(o?' open':'')+(n.star?' star':'')+nw(n.id)+'" data-n="'+n.id+'" aria-expanded="'+o+'" data-k="'+n.id+'" style="'+pos+'height:'+BH+'px"><span><span class="k">'+esc(n.kind)+'</span><span class="t">'+esc(n.label)+'</span></span><span class="mark">'+(o?'−':'+')+'</span></button>');
       if(lastOpened===n.id) focus={x:x,y:top,w:w,h:h};
       if(n.id==='title'&&Object.keys(open).length===1) html.push('<p class="tap" style="left:'+x+'px;top:'+(top+BH+16)+'px;width:'+w+'px">→ 右の＋を押すと、この先が伸びます。朱色の枠から見るのがおすすめ。</p>');
     }
@@ -282,6 +285,10 @@ function render(){
   place(LT,TOP-mn);
   html.push('<p class="hint" style="top:'+(Math.max(maxY,TOP+120)+30)+'px"><b>使い方：</b>＋のボタンを押すと、その先の場面が伸びます。「この場面のコード」の行を押すと、中のスクリプトが一言の説明つきで並びます。指でつかんで地図を動かせます。<br>朱色はまず見てほしい所、工具の印はゲームの外で品質を守る道具とテストです。</p>');
   nodes.innerHTML=html.join('')+pops.join('');
+  var moved=[];
+  Array.prototype.forEach.call(nodes.querySelectorAll('[data-k]'),function(el){ var o=old[el.dataset.k]; if(!o) return; var dx=o[0]-el.offsetLeft, dy=o[1]-el.offsetTop; if(dx||dy){ el.style.translate=dx+'px '+dy+'px'; moved.push(el); } });
+  if(moved.length&&!RM){ void nodes.offsetWidth; moved.forEach(function(el){ el.style.transition='translate .38s cubic-bezier(.2,.8,.2,1)'; el.style.translate='0px 0px'; }); var sv=map.querySelector('svg'); if(sv){ sv.style.transition='none'; sv.style.opacity='0'; void sv.offsetWidth; sv.style.transition='opacity .3s .25s'; sv.style.opacity='1'; } }
+  else moved.forEach(function(el){ el.style.translate=''; });
   var W=Math.max(maxX+80,view.clientWidth/scale), H=maxY+260;
   svg.setAttribute('width',W); svg.setAttribute('height',H); svg.innerHTML=paths.join('');
   map.style.width=W+'px'; map.style.height=H+'px'; MW=W; MH=H; applyScale();
@@ -305,7 +312,7 @@ nodes.addEventListener('click',function(e){
   var im=e.target.closest('[data-img]');
   if(im){ gal=SHOT[im.dataset.img]; gi=0; showLb(); document.getElementById('lb').classList.add('on'); document.getElementById('lbclose').focus(); return; }
   var b=e.target.closest('[data-n],[data-s],[data-f]'); if(!b) return;
-  if(b.dataset.n){ var id=b.dataset.n; if(open[id]) delete open[id]; else { open[id]=true; lastOpened=id+'_c'; } }
+  if(b.dataset.n){ var id=b.dataset.n; if(open[id]) delete open[id]; else { tidy(id); open[id]=true; lastOpened=id+'_c'; } }
   else if(b.dataset.s){ var k=b.dataset.s; if(sys[k]) delete sys[k]; else { sys[k]=true; lastOpened=k; } }
   else if(b.dataset.f){ var f=b.dataset.f; openFile[f]=!openFile[f]; var el=b.parentNode; el.classList.toggle('open',openFile[f]); b.setAttribute('aria-expanded',openFile[f]); return; }
   render();
