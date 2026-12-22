@@ -213,6 +213,7 @@ function wOf(n){ return n.fcard?FW:(n.card?CW:BW); }
 var seen={}, now={}, MW=0, MH=0, PX=0, PY=0;
 function pads(){ PX=Math.round(view.clientWidth*.5); PY=Math.round(view.clientHeight*.5); map.style.left=PX+'px'; map.style.top=PY+'px'; }
 function applyScale(){ map.style.transform='scale('+scale+')'; sizer.style.width=(MW*scale+2*PX)+'px'; sizer.style.height=(MH*scale+2*PY)+'px'; var z=document.getElementById('zv'); if(z) z.textContent=Math.round(scale*100)+'%'; }
+function tilt(id,m){ var h=0; for(var i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))|0; return (((h>>>3)%1000)/1000*2-1)*m; }
 function nw(id){ now[id]=1; return seen[id]?'':' new'; }
 function render(){
   now={};
@@ -222,7 +223,7 @@ function render(){
     kids.forEach(function(c){ var r=place(c,depth+1,cy); tops.push(r); cy+=r.span+GAP; });
     var kidSpan=kids.length?cy-GAP-y:0, h=hOf(n), span=Math.max(h,kidSpan);
     var top=kids.length?y+kidSpan/2-h/2:y, x=X0+depth*COL, mid=top+h/2, w=wOf(n);
-    var pos='left:'+x+'px;top:'+top+'px;width:'+w+'px;';
+    var pos='left:'+x+'px;top:'+top+'px;width:'+w+'px;rotate:'+tilt(n.id,n.fcard?.35:(n.card?.7:1.1))+'deg;';
     if(n.fcard){
       var fs=n.files.map(function(f,i){
         var k=n.id+'#'+i, o=!!openFile[k];
