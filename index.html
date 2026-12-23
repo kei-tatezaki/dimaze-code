@@ -26,7 +26,7 @@ header h1 small{display:block;font-family:'Noto Sans JP',sans-serif;font-weight:
 .tb.on{background:var(--red);color:var(--card)}
 .tb.link{display:inline-flex;align-items:center;text-decoration:none;background:var(--ink);color:var(--card)}
 #view{touch-action:pan-x pan-y;position:fixed;inset:var(--hh,64px) 0 0 0;overflow:auto;-webkit-overflow-scrolling:touch;cursor:grab;
-  background-color:var(--paper);background-image:linear-gradient(rgba(70,90,150,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(70,90,150,.10) 1px,transparent 1px);background-size:16px 16px;background-attachment:local}
+  background-color:transparent;background-image:linear-gradient(rgba(70,90,150,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(70,90,150,.10) 1px,transparent 1px);background-size:16px 16px;background-attachment:local}
 #view.drag,#view.press,#view.drag *,#view.press *{cursor:move!important}
 #view.drag *{user-select:none!important;-webkit-user-select:none!important}
 #view img,#panel img{-webkit-user-drag:none;user-drag:none}
@@ -106,6 +106,9 @@ body.pon .stw{display:none}
 @media (max-width:600px){.about{align-items:flex-end;padding:0}.ab-in{max-height:86vh;width:100%;padding:18px 18px 22px;border-width:2px 0 0;box-shadow:none}.ab-f{margin:12px -18px -22px;padding:10px 18px calc(14px + env(safe-area-inset-bottom))}}
 .ab-x{position:absolute;right:8px;top:8px;width:36px;height:36px;border:0;background:transparent;font-size:22px;cursor:pointer}
 body.dragging iframe{pointer-events:none}
+#bgart{position:fixed;inset:var(--hh,64px) 0 0 0;z-index:0;pointer-events:none;background:url(img/bg_tower.jpg) right 6% bottom/auto 92% no-repeat;opacity:.12}
+#view{z-index:1}
+@media (max-width:600px){#bgart{background-position:center bottom;background-size:auto 70%;opacity:.06}}
 .hint{position:absolute;left:40px;font-size:13px;line-height:1.7;color:var(--sub);max-width:340px}
 .hint b{color:var(--ink)}
 .new{animation:grow .32s ease-out}
@@ -162,6 +165,7 @@ body.pon #panel{display:flex;animation:pin .22s ease-out}
   <div id="sizer"><div id="map"><svg id="links" aria-hidden="true"></svg><div id="nodes"></div></div></div>
 </main>
 <button class="qm" id="qm" aria-label="このサイトについて" aria-haspopup="dialog">?</button>
+<div id="bgart" aria-hidden="true"></div>
 <div class="zoom" role="group" aria-label="拡大・縮小"><button class="tb" id="zoomout" aria-label="小さく">−</button><span id="zv" aria-live="polite">100%</span><button class="tb" id="zoomin" aria-label="大きく">＋</button></div>
 <div id="stw" class="stw">
   <div class="stw-in"><iframe title="DIMAZE の Steam ストア" src="about:blank" data-src="https://store.steampowered.com/widget/4859690/" width="646" height="190" frameborder="0" loading="lazy"></iframe>
